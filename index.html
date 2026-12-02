@@ -15,6 +15,8 @@
   :root {
     --felt: #1d6a42;
     --felt-dark: #174f32;
+    --felt-light: #237a4c;
+    --back: #1f4fa0;
     --red: #c8102e;
     --black: #111;
     --blue: #1d5bd6;
@@ -33,7 +35,7 @@
     position: fixed; inset: 0;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: radial-gradient(ellipse at center, #237a4c 0%, var(--felt) 55%, var(--felt-dark) 100%);
+    background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt) 55%, var(--felt-dark) 100%);
   }
 
   /* ---------- top bar ---------- */
@@ -123,7 +125,7 @@
   }
   .face svg { display: block; width: 100%; height: 100%; fill: currentColor; }
   .back {
-    background-color: #1f4fa0;
+    background-color: var(--back);
     background-image:
       repeating-linear-gradient(45deg, rgba(255,255,255,0.13) 0 6px, transparent 6px 12px),
       repeating-linear-gradient(-45deg, rgba(255,255,255,0.13) 0 6px, transparent 6px 12px);
@@ -194,6 +196,20 @@
   .srow { display: flex; flex-direction: column; gap: 2px; font-size: 19px; padding: 9px 0; border-bottom: 1px solid #e3e7e4; }
   .srow b { font-size: 20px; }
   body.fc .k-only { display: none; }
+  body.noassist #btnUndo, body.noassist #btnHint { display: none; }
+  .lvdesc { font-size: 19px; color: #3d5246; margin: 10px 2px 4px; line-height: 1.35; }
+  .themes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .themes button {
+    flex: 1; min-width: 96px; min-height: 64px; color: #fff; font-size: 19px;
+    border: 4px solid transparent; box-shadow: none;
+  }
+  .themes button.on { border-color: var(--gold); }
+  .srow.head { border-bottom: none; padding-top: 14px; }
+
+  body[data-theme="blue"]   { --felt: #1f4e79; --felt-dark: #163a5b; --felt-light: #2a6296; --back: #a3243b; }
+  body[data-theme="red"]    { --felt: #7a2333; --felt-dark: #571824; --felt-light: #8f2c3e; --back: #1f4fa0; }
+  body[data-theme="brown"]  { --felt: #6b4a2b; --felt-dark: #4d351e; --felt-light: #7e5834; --back: #1f6a4a; }
+  body[data-theme="dark"]   { --felt: #2c3034; --felt-dark: #1b1e21; --felt-light: #383d42; --back: #9a2236; }
 
   #fx { position: fixed; inset: 0; z-index: 5800; }
   #fx[hidden] { display: none; }
@@ -249,16 +265,29 @@
       <button data-v="klondike">Klondike</button>
       <button data-v="freecell">FreeCell</button>
     </div>
-    <div class="opt k-only">
-      <span>Kort att vända</span>
-      <div class="seg" data-set="draw"><button data-v="1">Dra 1</button><button data-v="3">Dra 3</button></div>
+
+    <h3>Svårighetsgrad</h3>
+    <div class="seg wide" data-set="level">
+      <button data-v="1">Lätt</button><button data-v="2">Medel</button><button data-v="3">Svår</button><button data-v="4">Expert</button>
     </div>
+    <div class="lvdesc" id="lvdesc"></div>
+
     <div class="pair">
       <button id="mRestart">↺ Spela om samma giv</button>
       <button id="mRules">Regler</button>
     </div>
 
     <h3>Inställningar</h3>
+    <div class="opt" style="display:block">
+      <span>Färgtema</span>
+      <div class="themes" data-set="theme" style="margin-top:10px">
+        <button data-v="green" style="background:#1d6a42">Grön</button>
+        <button data-v="blue" style="background:#1f4e79">Blå</button>
+        <button data-v="red" style="background:#7a2333">Vinröd</button>
+        <button data-v="brown" style="background:#6b4a2b">Brun</button>
+        <button data-v="dark" style="background:#2c3034">Mörk</button>
+      </div>
+    </div>
     <div class="opt">
       <span>Fyrfärgad kortlek</span>
       <div class="seg" data-set="fourColor"><button data-v="0">Av</button><button data-v="1">På</button></div>
@@ -297,7 +326,7 @@ const K = 'klondike', FC = 'freecell';
 const RANKS_SV  = ['E','2','3','4','5','6','7','8','9','10','Kn','D','K'];
 const RANKS_INT = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const FKEYS = ['f0','f1','f2','f3'];
-const CKEYS = ['c0','c1','c2','c3'];
+const ALL_CKEYS = ['c0','c1','c2','c3'];
 const suitOf = id => Math.floor(id / 13);           // 0 spader, 1 hjärter, 2 ruter, 3 klöver
 const rankOf = id => (id % 13) + 1;                 // 1..13
 const isRed  = id => { const s = suitOf(id); return s === 1 || s === 2; };
@@ -311,14 +340,48 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-let settings = Object.assign({ fourColor: false, letters: 'sv', timer: false }, store.get('pat.settings', {}));
+let settings = Object.assign({ fourColor: false, letters: 'sv', timer: false, theme: 'green' }, store.get('pat.settings', {}));
 let stats = store.get('pat.stats', {});
+// Statistics from before difficulty levels: Dra 1 → Lätt, Dra 3 → Medel, FreeCell → Lätt
+if (!stats.v) {
+  const old = stats;
+  stats = { v: 2 };
+  if (old.k1) stats.k1 = old.k1;
+  if (old.k3) stats.k2 = old.k3;
+  if (old.fc) stats.f1 = old.fc;
+  store.set('pat.stats', stats);
+}
 let S = null;              // current game state
 let history = [];          // undo snapshots (JSON strings)
 let autoTimer = null;
 
 const ranks = () => settings.letters === 'int' ? RANKS_INT : RANKS_SV;
 const tabKeys = (g = S.game) => Array.from({ length: g === K ? 7 : 8 }, (_, i) => 't' + i);
+const cellKeys = (st = S) => st.game === FC ? ALL_CKEYS.slice(0, st.ncells || 4) : [];
+
+/* ================= difficulty levels ================= */
+const LEVEL_NAMES = ['', 'Lätt', 'Medel', 'Svår', 'Expert'];
+const LEVELS = {
+  [K]: [null,
+    { draw: 1, passes: Infinity, assist: true,  desc: 'Vänd upp 1 kort i taget. Du kan gå igenom högen hur många gånger som helst.' },
+    { draw: 3, passes: Infinity, assist: true,  desc: 'Vänd upp 3 kort i taget. Du kan gå igenom högen hur många gånger som helst.' },
+    { draw: 3, passes: 3,        assist: true,  desc: 'Vänd upp 3 kort i taget. Du får gå igenom högen högst 3 gånger.' },
+    { draw: 3, passes: 3,        assist: false, desc: 'Vänd upp 3 kort i taget, högst 3 gånger genom högen. Utan Ångra och Tips.' }],
+  [FC]: [null,
+    { cells: 4, assist: true,  desc: '4 fria platser. Alla givar går att vinna.' },
+    { cells: 3, assist: true,  desc: '3 fria platser. Alla givar går att vinna.' },
+    { cells: 2, assist: true,  desc: '2 fria platser. Alla givar går att vinna.' },
+    { cells: 2, assist: false, desc: '2 fria platser, utan Ångra och Tips. Alla givar går att vinna.' }]
+};
+const cfg = (st = S) => LEVELS[st.game][st.level] || LEVELS[st.game][1];
+const assist = () => cfg().assist;
+// Klondike: may the player turn the deck over again?
+const canRecycle = () => (S.passes || 0) < cfg().passes - 1;
+function prefLevel(g) {
+  const v = store.get('pat.level.' + g, null);
+  if (v >= 1 && v <= 4) return v;
+  return g === K && store.get('pat.draw', 1) === 3 ? 2 : 1;   // older versions saved Dra 1 / Dra 3
+}
 
 /* ================= shuffling & dealing ================= */
 // Unbiased random integer 0..n-1 from the device's secure random source.
@@ -340,10 +403,12 @@ function shuffle(a) {
   return a;
 }
 
-function makeState(game, draw, deck) {
+function makeState(game, level, deck) {
   deck = deck ? deck.slice() : shuffle([...Array(52).keys()]);
+  level = level >= 1 && level <= 4 ? level : 1;
+  const c = LEVELS[game][level];
   const st = {
-    v: 2, game, draw: draw === 3 ? 3 : 1, deck: deck.slice(), piles: {},
+    v: 2, game, level, draw: c.draw || 1, ncells: c.cells || 0, deck: deck.slice(), piles: {},
     up: Array(52).fill(false),
     score: 0, moves: 0, time: 0, won: false, counted: false, stuckShown: false,
     fan: 0, passes: 0
@@ -359,17 +424,26 @@ function makeState(game, draw, deck) {
     st.piles.waste = [];
   } else {
     tabKeys(FC).forEach(k => { st.piles[k] = []; });
-    CKEYS.forEach(k => { st.piles[k] = []; });
+    cellKeys(st).forEach(k => { st.piles[k] = []; });
     for (let i = 0; d.length; i++) st.piles['t' + (i % 8)].push(d.pop());
     st.up.fill(true);
   }
   return st;
 }
 
+function migrate(st) {
+  // games saved before difficulty levels existed
+  if (st && st.v === 2 && st.level == null) {
+    st.level = st.game === K ? (st.draw === 3 ? 2 : 1) : 1;
+    st.ncells = st.game === FC ? 4 : 0;
+  }
+  return st;
+}
 function validState(st) {
   try {
-    if (!st || st.v !== 2 || (st.game !== K && st.game !== FC)) return false;
-    const need = st.game === K ? ['stock', 'waste', ...FKEYS, ...tabKeys(K)] : [...CKEYS, ...FKEYS, ...tabKeys(FC)];
+    if (!st || st.v !== 2 || (st.game !== K && st.game !== FC) || !(st.level >= 1 && st.level <= 4)) return false;
+    const need = st.game === K ? ['stock', 'waste', ...FKEYS, ...tabKeys(K)] : [...cellKeys(st), ...FKEYS, ...tabKeys(FC)];
+    if (Object.keys(st.piles).length !== need.length) return false;
     if (!need.every(k => Array.isArray(st.piles[k]))) return false;
     const all = need.flatMap(k => st.piles[k]);
     return all.length === 52 && new Set(all).size === 52 && Array.isArray(st.deck) && st.deck.length === 52;
@@ -386,20 +460,30 @@ function save() {
   store.set('pat.current', S.game);
 }
 function loadGame(g) {
-  const st = store.get(gkey(g), null);
+  const st = migrate(store.get(gkey(g), null));
   if (validState(st) && !st.won) {
     const h = store.get(hkey(g), []);
     history = Array.isArray(h) ? h : [];
     return st;
   }
   history = [];
-  return makeState(g, store.get('pat.draw', 1));
+  return dealNew(g, prefLevel(g));
+}
+// A new deal. FreeCell deals are checked with the solver so every deal can be won.
+function dealNew(game, level) {
+  if (game === K) return makeState(K, level);
+  let st = null;
+  for (let tries = 0; tries < 12; tries++) {
+    st = makeState(FC, level);
+    if (solveFreeCell(st, 60000, 500).solved) return st;
+  }
+  return st;
 }
 function pushHistory() {
   history.push(JSON.stringify(S));
   if (history.length > 300) history.shift();
 }
-const statKey = () => S.game === K ? 'k' + S.draw : 'fc';
+const statKey = (g = S.game, lv = S.level) => (g === K ? 'k' : 'f') + lv;
 function stat() {
   return stats[statKey()] || (stats[statKey()] = { played: 0, won: 0, best: 0, fewest: 0, bestTime: 0 });
 }
@@ -422,7 +506,7 @@ function isSeq(cards) {
   for (let i = 1; i < cards.length; i++) if (!isParent(cards[i - 1], cards[i])) return false;
   return true;
 }
-const freeCells = () => CKEYS.filter(k => !S.piles[k].length).length;
+const freeCells = () => cellKeys().filter(k => !S.piles[k].length).length;
 const emptyCols = () => tabKeys().filter(k => !S.piles[k].length).length;
 // FreeCell: how many cards can be moved at once using free cells and empty columns
 const capacity = toEmpty => (1 + freeCells()) * Math.pow(2, Math.max(0, emptyCols() - (toEmpty ? 1 : 0)));
@@ -481,6 +565,7 @@ function drawStock() {
   const st = S.piles.stock, w = S.piles.waste;
   if (!st.length) {
     if (!w.length) return;
+    if (!canRecycle()) { toast(`Du har gått igenom högen ${cfg().passes} gånger. Fler varv går inte.`, 3200); return; }
     pushHistory();
     while (w.length) { const c = w.pop(); S.up[c] = false; st.push(c); }
     S.passes = (S.passes || 0) + 1;
@@ -538,7 +623,7 @@ function nextAuto() {
   if (!finishing && S.game !== FC) return null;
   const fr = [0, 0, 0, 0];
   FKEYS.forEach(k => { const p = S.piles[k]; if (p.length) fr[suitOf(p[0])] = p.length; });
-  const keys = S.game === FC ? [...tabKeys(), ...CKEYS] : [...tabKeys(), 'waste'];
+  const keys = S.game === FC ? [...tabKeys(), ...cellKeys()] : [...tabKeys(), 'waste'];
   let best = null;
   for (const k of keys) {
     const p = S.piles[k];
@@ -570,7 +655,7 @@ function bestMove(key, idx) {
     if (empty === null) empty = t;
   }
   if (S.game === FC && single && k !== 'c') {
-    const c = CKEYS.find(c => !S.piles[c].length);
+    const c = cellKeys().find(c => !S.piles[c].length);
     if (c) return c;
   }
   if (empty !== null && !(k === 't' && idx === 0)) return empty;
@@ -602,19 +687,19 @@ function hintKlondike() {
     const w = top(P.waste);
     for (const t of tabs) if (accepts(t, [w], 'waste')) return { from: 'waste', idx: P.waste.length - 1, to: t };
   }
-  if (P.stock.length || P.waste.length) return { stock: true };
+  if (P.stock.length || (P.waste.length && canRecycle())) return { stock: true };
   return null;
 }
 
 // All sensible FreeCell moves, best first.
 function freeCellCandidates() {
   const P = S.piles, tabs = tabKeys(), out = [];
-  for (const k of [...tabs, ...CKEYS]) {
+  for (const k of [...tabs, ...cellKeys()]) {
     if (!P[k].length) continue;
     const f = foundFor(top(P[k]));
     if (f) out.push({ from: k, idx: P[k].length - 1, to: f });
   }
-  for (const k of CKEYS) {
+  for (const k of cellKeys()) {
     if (!P[k].length) continue;
     for (const t of tabs) if (P[t].length && accepts(t, [top(P[k])], k)) out.push({ from: k, idx: 0, to: t });
   }
@@ -635,7 +720,7 @@ function freeCellCandidates() {
       }
     }
   }
-  const cell = CKEYS.find(k => !P[k].length);
+  const cell = cellKeys().find(k => !P[k].length);
   if (cell) {
     const good = [], rest = [];
     for (const t of tabs) {
@@ -675,7 +760,7 @@ function hintFreeCell() {
 /* FreeCell solver: a best-first search over single-card moves (with the same safe
    auto-play the game does). Used for hints; gives up quietly after a short time. */
 let fcPlan = new Map();   // remembered winning line: position → next move
-function solveFreeCell(maxNodes = 120000, maxMs = 1500) {
+function solveFreeCell(st = S, maxNodes = 120000, maxMs = 1500) {
   const t0 = Date.now();
   const rk = c => c % 13 + 1, su = c => (c / 13) | 0;
   const red = c => { const x = su(c); return x === 1 || x === 2; };
@@ -690,7 +775,7 @@ function solveFreeCell(maxNodes = 120000, maxMs = 1500) {
         const c = col[col.length - 1];
         if (col.length && canF(n, c) && safe(n, c)) { col.pop(); n.found[su(c)]++; moved = true; }
       }
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < n.cells.length; i++) {
         const c = n.cells[i];
         if (c >= 0 && canF(n, c) && safe(n, c)) { n.cells[i] = -1; n.found[su(c)]++; moved = true; }
       }
@@ -723,7 +808,7 @@ function solveFreeCell(maxNodes = 120000, maxMs = 1500) {
       }
       if (emptyCell >= 0) out.push({ ft: 't', fi: i, tt: 'c', ti: emptyCell, c });
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < n.cells.length; i++) {
       const c = n.cells[i];
       if (c < 0) continue;
       if (canF(n, c)) out.push({ ft: 'c', fi: i, tt: 'f', ti: su(c), c });
@@ -769,11 +854,11 @@ function solveFreeCell(maxNodes = 120000, maxMs = 1500) {
   };
 
   const root = {
-    cols: tabKeys().map(k => S.piles[k].slice()),
-    cells: CKEYS.map(k => S.piles[k].length ? S.piles[k][0] : -1),
+    cols: tabKeys(FC).map(k => st.piles[k].slice()),
+    cells: cellKeys(st).map(k => st.piles[k].length ? st.piles[k][0] : -1),
     found: [0, 0, 0, 0], parent: null, m: null, g: 0
   };
-  FKEYS.forEach(k => { const p = S.piles[k]; if (p.length) root.found[suitOf(p[0])] = p.length; });
+  FKEYS.forEach(k => { const p = st.piles[k]; if (p.length) root.found[suitOf(p[0])] = p.length; });
   autoplay(root);
   if (solved(root)) return { solved: true, move: null };
   root.k = key(root);
@@ -806,11 +891,20 @@ function solveFreeCell(maxNodes = 120000, maxMs = 1500) {
 function reachableWaste() {
   const set = new Set(), P = S.piles;
   if (P.waste.length) set.add(top(P.waste));
-  if (S.draw === 1) { P.stock.forEach(c => set.add(c)); P.waste.forEach(c => set.add(c)); return set; }
+  let recycles = Math.min(2, cfg().passes - 1 - (S.passes || 0));   // 2 full cycles show everything reachable
+  if (S.draw === 1) {
+    P.stock.forEach(c => set.add(c));
+    if (recycles > 0) P.waste.forEach(c => set.add(c));
+    return set;
+  }
   const stock = P.stock.slice(), waste = P.waste.slice();
   const total = stock.length + waste.length;
-  for (let step = 0; step < 2 * (total + 3); step++) {
-    if (!stock.length) { if (!waste.length) break; while (waste.length) stock.push(waste.pop()); }
+  for (let step = 0; step < 3 * (total + 3); step++) {
+    if (!stock.length) {
+      if (!waste.length || recycles <= 0) break;
+      recycles--;
+      while (waste.length) stock.push(waste.pop());
+    }
     for (let i = 0; i < 3 && stock.length; i++) waste.push(stock.pop());
     set.add(top(waste));
   }
@@ -863,7 +957,7 @@ function buildSlots() {
     slotEls[key] = d;
   };
   if (S.game === K) mk('stock', 'stock', '<span class="recycle">↻</span>');
-  else CKEYS.forEach(k => mk(k, 'cell'));
+  else cellKeys().forEach(k => mk(k, 'cell'));
   FKEYS.forEach(k => mk(k, 'found', ranks()[0]));
   tabKeys().forEach(k => mk(k, 'tabslot', S.game === K ? 'K' : ''));
 }
@@ -871,6 +965,12 @@ function applySettings() {
   document.body.classList.toggle('four', settings.fourColor);
   document.body.classList.toggle('timer', settings.timer);
   document.body.classList.toggle('fc', S.game === FC);
+  document.body.classList.toggle('noassist', !assist());
+  document.body.dataset.theme = settings.theme;
+  try {
+    const felt = getComputedStyle(document.body).getPropertyValue('--felt-dark').trim();
+    document.querySelector('meta[name=theme-color]').setAttribute('content', felt);
+  } catch (e) {}
   const R = ranks();
   cardEls.forEach((el, id) => { el.querySelector('.rank').textContent = R[rankOf(id) - 1]; });
   FKEYS.forEach(k => { if (slotEls[k]) slotEls[k].textContent = R[0]; });
@@ -894,7 +994,7 @@ function layout() {
     PL.waste = { x: X(1), y: L.topY, kind: 'waste' };
     FKEYS.forEach((k, i) => { PL[k] = { x: X(3 + i), y: L.topY, kind: 'stack' }; });
   } else {
-    CKEYS.forEach((k, i) => { PL[k] = { x: X(i), y: L.topY, kind: 'stack' }; });
+    cellKeys().forEach((k, i) => { PL[k] = { x: X(i), y: L.topY, kind: 'stack' }; });
     FKEYS.forEach((k, i) => { PL[k] = { x: X(4 + i), y: L.topY, kind: 'stack' }; });
   }
   tabKeys().forEach((k, i) => { PL[k] = { x: X(i), y: L.tabY, kind: 'tab' }; });
@@ -946,7 +1046,7 @@ function render() {
     el.classList.toggle('up', S.up[id]);
     el.classList.remove('dragging');
   }
-  if (slotEls.stock) slotEls.stock.classList.toggle('empty-all', !S.piles.stock.length && !S.piles.waste.length);
+  if (slotEls.stock) slotEls.stock.classList.toggle('empty-all', !S.piles.stock.length && (!S.piles.waste.length || !canRecycle()));
 
   $('#score').textContent = S.score;
   $('#moves').textContent = S.moves;
@@ -957,7 +1057,8 @@ function render() {
 
 function footText() {
   const st = stats[statKey()];
-  const name = S.game === K ? `Klondike · Dra ${S.draw}` : 'FreeCell';
+  let name = `${S.game === K ? 'Klondike' : 'FreeCell'} · ${LEVEL_NAMES[S.level]}`;
+  if (S.game === K && cfg().passes !== Infinity) name += ` · Varv ${(S.passes || 0) + 1} av ${cfg().passes}`;
   if (!st || !st.played) return `${name}   ·   Tryck på ett kort för att flytta det, eller dra det med fingret.`;
   let t = `${name}   ·   Vunna spel: ${st.won} av ${st.played}`;
   if (S.game === K) t += `   ·   Bästa poäng: ${st.best}`;
@@ -998,20 +1099,22 @@ function showWin() {
 }
 function showStuck() {
   if (S.won || !$('#modal').hidden) return;
-  dialog('Inga fler drag', 'Det verkar inte finnas några fler drag att göra i det här spelet.', [
-    { label: 'Stäng' },
-    { label: 'Ångra', action: undo },
-    { label: 'Spela om', action: restartDeal },
-    { label: 'Nytt spel', primary: true, action: () => newGame() }
-  ]);
+  const btns = [{ label: 'Stäng' }];
+  if (assist()) btns.push({ label: 'Ångra', action: undo });
+  btns.push({ label: 'Spela om', action: restartDeal }, { label: 'Nytt spel', primary: true, action: () => newGame() });
+  dialog('Inga fler drag', 'Det verkar inte finnas några fler drag att göra i det här spelet.', btns);
 }
+const LEVEL_RULES = {
+  [K]: '\n\nSvårighetsgrad: Lätt vänder 1 kort i taget. Medel vänder 3. Svår vänder 3 och tillåter bara 3 varv genom högen. Expert är som Svår, men utan Ångra och Tips.',
+  [FC]: '\n\nSvårighetsgrad: Lätt har 4 fria platser, Medel 3 och Svår 2. Expert har 2 platser och saknar Ångra och Tips. Alla givar går att vinna.'
+};
 const RULES = {
   [K]: 'Målet är att flytta alla kort till de fyra högarna uppe till höger, en hög per färg, i ordning från ess till kung.\n\n' +
        'I raderna nedanför lägger du korten i fallande ordning, med omväxlande röda och svarta kort. Du kan flytta flera kort på en gång.\n\n' +
        'Bara en kung kan läggas på en tom plats. Tryck på högen uppe till vänster för att vända upp nya kort.',
   [FC]: 'Alla kort ligger synliga från början. Målet är att flytta alla kort till de fyra högarna uppe till höger, en hög per färg, i ordning från ess till kung.\n\n' +
         'I raderna lägger du korten i fallande ordning, med omväxlande röda och svarta kort.\n\n' +
-        'De fyra rutorna uppe till vänster rymmer ett kort var. Vilket kort som helst får läggas på en tom rad. Ju fler lediga platser, desto fler kort kan du flytta på en gång.'
+        'Rutorna uppe till vänster rymmer ett kort var. Vilket kort som helst får läggas på en tom rad. Ju fler lediga platser, desto fler kort kan du flytta på en gång.'
 };
 
 /* ---------- hint highlight ---------- */
@@ -1030,7 +1133,7 @@ function flushAuto() {
   while (autoTimer && (m = nextAuto())) { stopAuto(); applyMove(m.from, m.idx, m.to); commit(); }
 }
 function showHint() {
-  if (S.won) return;
+  if (S.won || !assist()) return;
   flushAuto();
   if (S.won) return;
   const h = findHint();
@@ -1146,25 +1249,25 @@ function startState(st) {
   save(); render();
   commit();
 }
-function newGame(draw = S.draw) {
-  if (S.game === K) store.set('pat.draw', draw);
+function newGame(level = S.level) {
+  store.set('pat.level.' + S.game, level);
   history = [];
-  startState(makeState(S.game, draw));
+  startState(dealNew(S.game, level));
 }
-function confirmNew(draw = S.draw) {
+function confirmNew(level = S.level) {
   if (S.moves > 0 && !S.won) {
-    dialog('Starta ett nytt spel?', draw !== S.draw
-        ? `Ett nytt spel startas med Dra ${draw}.`
+    dialog('Starta ett nytt spel?', level !== S.level
+        ? `Ett nytt spel startas på nivån ${LEVEL_NAMES[level]}.`
         : 'Det pågående spelet avslutas.', [
       { label: 'Fortsätt spela' },
-      { label: 'Nytt spel', primary: true, action: () => newGame(draw) }
+      { label: 'Nytt spel', primary: true, action: () => newGame(level) }
     ]);
-  } else newGame(draw);
+  } else newGame(level);
 }
 function restartDeal() {
   const counted = S.counted && !S.won;
   history = [];
-  const st = makeState(S.game, S.draw, S.deck);
+  const st = makeState(S.game, S.level, S.deck);
   st.counted = counted;
   startState(st);
 }
@@ -1183,7 +1286,7 @@ function switchGame(g) {
   startState(st);
 }
 function undo() {
-  if (!history.length || S.won) return;
+  if (!history.length || S.won || !assist()) return;
   stopAuto(); clearHint();
   const time = S.time, counted = S.counted;
   S = JSON.parse(history.pop());
@@ -1202,35 +1305,42 @@ function tapCard(id) {
 
 /* ---------- menu ---------- */
 function renderMenu() {
-  const cur = { game: S.game, draw: String(S.draw), fourColor: settings.fourColor ? '1' : '0', letters: settings.letters, timer: settings.timer ? '1' : '0' };
-  document.querySelectorAll('#menu .seg[data-set]').forEach(seg => {
+  const cur = { game: S.game, level: String(S.level), theme: settings.theme, fourColor: settings.fourColor ? '1' : '0', letters: settings.letters, timer: settings.timer ? '1' : '0' };
+  document.querySelectorAll('#menu [data-set]').forEach(seg => {
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur[seg.dataset.set]));
   });
-  const rows = [['k1', 'Klondike, Dra 1'], ['k3', 'Klondike, Dra 3'], ['fc', 'FreeCell']];
-  $('#statsList').innerHTML = rows.map(([k, name]) => {
-    const s = stats[k];
-    let d = 'Inga spel än';
-    if (s && s.played) {
-      d = `Vunna ${s.won} av ${s.played}`;
-      if (k !== 'fc' && s.won) d += ` · bästa poäng ${s.best}`;
-      if (k === 'fc' && s.fewest) d += ` · färst drag ${s.fewest}`;
+  $('#lvdesc').textContent = cfg().desc;
+  let html = '';
+  for (const g of [K, FC]) {
+    html += `<div class="srow head"><b>${g === K ? 'Klondike' : 'FreeCell'}</b></div>`;
+    let any = false;
+    for (let lv = 1; lv <= 4; lv++) {
+      const s = stats[statKey(g, lv)];
+      if (!s || !s.played) continue;
+      any = true;
+      let d = `${LEVEL_NAMES[lv]}: vunna ${s.won} av ${s.played}`;
+      if (g === K && s.won) d += ` · bästa poäng ${s.best}`;
+      if (g === FC && s.fewest) d += ` · färst drag ${s.fewest}`;
       if (s.bestTime && s.won) d += ` · bästa tid ${fmt(s.bestTime)}`;
+      html += `<div class="srow"><span>${d}</span></div>`;
     }
-    return `<div class="srow"><b>${name}</b><span>${d}</span></div>`;
-  }).join('');
+    if (!any) html += `<div class="srow"><span>Inga spel än</span></div>`;
+  }
+  $('#statsList').innerHTML = html;
 }
 function openMenu() { clearHint(); renderMenu(); $('#menu').hidden = false; }
 function closeMenu() { $('#menu').hidden = true; }
 function setOption(name, v) {
   if (name === 'game') { closeMenu(); switchGame(v); return; }
-  if (name === 'draw') { const d = +v; if (d !== S.draw) { closeMenu(); confirmNew(d); } return; }
+  if (name === 'level') { const lv = +v; if (lv !== S.level) { closeMenu(); confirmNew(lv); } return; }
+  if (name === 'theme') settings.theme = v;
   if (name === 'fourColor') settings.fourColor = v === '1';
   if (name === 'letters') settings.letters = v;
   if (name === 'timer') settings.timer = v === '1';
   store.set('pat.settings', settings);
   applySettings(); renderMenu(); render();
 }
-document.querySelectorAll('#menu .seg[data-set]').forEach(seg => {
+document.querySelectorAll('#menu [data-set]').forEach(seg => {
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setOption(seg.dataset.set, b.dataset.v); });
 });
 $('#mClose').onclick = closeMenu;
@@ -1238,13 +1348,13 @@ $('#menu').addEventListener('click', e => { if (e.target.id === 'menu') closeMen
 $('#mRestart').onclick = () => { closeMenu(); confirmRestart(); };
 $('#mRules').onclick = () => {
   dialog(S.game === K ? 'Regler – Klondike' : 'Regler – FreeCell',
-    RULES[S.game] + '\n\nTryck på ett kort så flyttas det dit det passar bäst. Du kan också dra korten med fingret.',
+    RULES[S.game] + LEVEL_RULES[S.game] + '\n\nTryck på ett kort så flyttas det dit det passar bäst. Du kan också dra korten med fingret.',
     [{ label: 'Stäng', primary: true }], true);
 };
 $('#mReset').onclick = () => {
   dialog('Nollställ statistik?', 'All statistik för alla spel tas bort.', [
     { label: 'Avbryt' },
-    { label: 'Nollställ', primary: true, action: () => { stats = {}; save(); renderMenu(); render(); } }
+    { label: 'Nollställ', primary: true, action: () => { stats = { v: 2 }; save(); renderMenu(); render(); } }
   ]);
 };
 
@@ -1353,7 +1463,7 @@ try {
 window.__sol = {
   get S() { return S; },
   set S(v) { history = []; startState(v); },
-  makeState, findHint, solveFreeCell, tapCard, bestMove, hasUsefulMove, nextAuto, canAutoFinish, userMove, shuffle,
+  makeState, dealNew, findHint, solveFreeCell, tapCard, canRecycle, migrate, validState, bestMove, hasUsefulMove, nextAuto, canAutoFinish, userMove, shuffle,
   celebrate, get autoPending() { return !!autoTimer; },
   flushAuto() { let m; while ((m = nextAuto())) { stopAuto(); applyMove(m.from, m.idx, m.to); commit(); } stopAuto(); }
 };
