@@ -30,9 +30,10 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     overscroll-behavior: none;
+    touch-action: manipulation;   /* no double-tap zoom (iPad Safari ignores user-scalable=no) */
   }
   #app {
-    position: fixed; inset: 0;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: radial-gradient(ellipse at center, var(--felt-light) 0%, var(--felt) 55%, var(--felt-dark) 100%);
@@ -64,7 +65,7 @@
   .info b { font-size: 28px; font-variant-numeric: tabular-nums; }
   .info .tm { display: none; }
   body.timer .info .tm { display: block; }
-  body.fc .info .sc { display: none; }
+  body.noscore .info .sc { display: none; }
 
   /* ---------- board ---------- */
   #board { position: relative; flex: 1; touch-action: none; overflow: hidden; }
@@ -95,7 +96,7 @@
   }
   .card.dragging { transition: none; }
   .card > div {
-    position: absolute; inset: 0;
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     border-radius: calc(var(--cw) * 0.09);
     box-shadow: 0 1px 3px rgba(0,0,0,0.45);
   }
@@ -132,6 +133,8 @@
     border: calc(var(--cw) * 0.05) solid #fff;
   }
 
+  .card.covered .mid { display: none; }   /* overlapped cards in TriPeaks/Pyramid show only the corner */
+  .card.sel > div { box-shadow: 0 0 0 4px #35c0ff, 0 0 18px 4px #35c0ff; }
   .card.hint > div, .slot.hint {
     box-shadow: 0 0 0 4px var(--gold), 0 0 20px 4px var(--gold);
   }
@@ -156,7 +159,7 @@
   }
   #toast.show { opacity: 1; }
   .overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,0.55);
     display: flex; align-items: center; justify-content: center;
     padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   }
@@ -205,13 +208,47 @@
   }
   .themes button.on { border-color: var(--gold); }
   .srow.head { border-bottom: none; padding-top: 14px; }
+  .gamegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .gamegrid button { min-height: 58px; font-size: 20px; background: #e8ece9; border: 2px solid #b9c4bd; box-shadow: none; }
+  .gamegrid button.on { background: var(--gold); color: #000; border-color: #c9a800; }
 
   body[data-theme="blue"]   { --felt: #1f4e79; --felt-dark: #163a5b; --felt-light: #2a6296; --back: #a3243b; }
   body[data-theme="red"]    { --felt: #7a2333; --felt-dark: #571824; --felt-light: #8f2c3e; --back: #1f4fa0; }
   body[data-theme="brown"]  { --felt: #6b4a2b; --felt-dark: #4d351e; --felt-light: #7e5834; --back: #1f6a4a; }
   body[data-theme="dark"]   { --felt: #2c3034; --felt-dark: #1b1e21; --felt-light: #383d42; --back: #9a2236; }
 
-  #fx { position: fixed; inset: 0; z-index: 5800; }
+  #fx { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5800; }
+
+  /* how-to-play pages */
+  #help { z-index: 5600; }
+  .help p, .help li { font-size: 20px; line-height: 1.5; }
+  .help p { margin: 8px 0; }
+  .help ul { padding-left: 24px; margin: 6px 0; }
+  .help li { margin: 7px 0; }
+  .help .lead { font-size: 21px; }
+  .mc {
+    display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; margin: 0 1px;
+    border: 1.5px solid #8a8a8a; border-radius: 6px; background: #fff;
+    font-weight: 800; font-size: 19px; line-height: 1.35; vertical-align: 1px; white-space: nowrap;
+  }
+  .mc svg { width: 15px; height: 15px; fill: currentColor; }
+  .mc.s0, .mc.s3 { color: var(--black); }
+  .mc.s1, .mc.s2 { color: var(--red); }
+  body.four .mc.s2 { color: var(--blue); }
+  body.four .mc.s3 { color: var(--green); }
+  .pairs { display: grid; grid-template-columns: repeat(3, max-content); gap: 8px 26px; margin: 10px 0 4px; font-size: 20px; }
+  #parts { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 4500; background: rgba(0,0,0,0.35); }
+  #parts .area { position: absolute; border: 3px solid var(--gold); border-radius: 12px; background: rgba(255,212,0,0.12); }
+  #parts .lbl {
+    position: absolute; transform: translate(-50%, -50%); text-align: center;
+    background: var(--gold); color: #000; font-weight: 800; font-size: 21px;
+    padding: 7px 14px; border-radius: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  }
+  #parts .lbl small { display: block; font-weight: 600; font-size: 16px; }
+  #parts .close {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    color: #fff; font-size: 19px; background: rgba(0,0,0,0.65); padding: 8px 18px; border-radius: 12px; white-space: nowrap;
+  }
   #fx[hidden] { display: none; }
 </style>
 </head>
@@ -261,9 +298,12 @@
     <h2>Meny</h2>
 
     <h3>Spel</h3>
-    <div class="seg wide" data-set="game">
+    <div class="gamegrid" data-set="game">
       <button data-v="klondike">Klondike</button>
       <button data-v="freecell">FreeCell</button>
+      <button data-v="spider">Spider</button>
+      <button data-v="tripeaks">TriPeaks</button>
+      <button data-v="pyramid">Pyramid</button>
     </div>
 
     <h3>Svårighetsgrad</h3>
@@ -274,7 +314,7 @@
 
     <div class="pair">
       <button id="mRestart">↺ Spela om samma giv</button>
-      <button id="mRules">Regler</button>
+      <button id="mRules">Så spelar du</button>
     </div>
 
     <h3>Inställningar</h3>
@@ -287,6 +327,14 @@
         <button data-v="brown" style="background:#6b4a2b">Brun</button>
         <button data-v="dark" style="background:#2c3034">Mörk</button>
       </div>
+    </div>
+    <div class="opt">
+      <span>Kortleken till</span>
+      <div class="seg" data-set="stockSide"><button data-v="left">Vänster</button><button data-v="right">Höger</button></div>
+    </div>
+    <div class="opt">
+      <span>Lägg upp kort automatiskt<br><small style="color:#567">Klondike och FreeCell</small></span>
+      <div class="seg" data-set="autoMove"><button data-v="0">Av</button><button data-v="1">På</button></div>
     </div>
     <div class="opt">
       <span>Fyrfärgad kortlek</span>
@@ -309,6 +357,15 @@
   </div>
 </div>
 
+<div id="help" class="overlay" hidden>
+  <div class="panel help" role="dialog" aria-label="Så spelar du">
+    <h2 id="hTitle"></h2>
+    <div class="pair"><button id="hParts" class="primary">Visa bordets delar</button></div>
+    <div id="hBody"></div>
+    <button id="hClose" class="primary full">Klar</button>
+  </div>
+</div>
+
 <div id="modal" class="overlay" hidden>
   <div class="dialog" role="dialog">
     <h2 id="mTitle"></h2>
@@ -322,12 +379,21 @@
 'use strict';
 
 /* ================= basics ================= */
-const K = 'klondike', FC = 'freecell';
+const K = 'klondike', FC = 'freecell', SP = 'spider', TP = 'tripeaks', PY = 'pyramid';
+const GAMES = [K, FC, SP, TP, PY];
+const GAME_NAMES = { [K]: 'Klondike', [FC]: 'FreeCell', [SP]: 'Spider', [TP]: 'TriPeaks', [PY]: 'Pyramid' };
+const STAT_PREFIX = { [K]: 'k', [FC]: 'f', [SP]: 's', [TP]: 't', [PY]: 'p' };
+const SCORED = { [K]: true, [SP]: true, [TP]: true };      // games that show points
+const isExt = (g = S.game) => g === SP || g === TP || g === PY;
+const nCards = g => g === SP ? 104 : 52;
+const SFKEYS = ['f0','f1','f2','f3','f4','f5','f6','f7'];   // Spider: completed suits
 const RANKS_SV  = ['E','2','3','4','5','6','7','8','9','10','Kn','D','K'];
 const RANKS_INT = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const FKEYS = ['f0','f1','f2','f3'];
 const ALL_CKEYS = ['c0','c1','c2','c3'];
-const suitOf = id => Math.floor(id / 13);           // 0 spader, 1 hjärter, 2 ruter, 3 klöver
+// Suit of each card id (0 spader, 1 hjärter, 2 ruter, 3 klöver). Spider uses 104 ids and fewer suits.
+let SUITMAP = Array.from({ length: 104 }, (_, i) => Math.floor(i / 13) % 4);
+const suitOf = id => SUITMAP[id];
 const rankOf = id => (id % 13) + 1;                 // 1..13
 const isRed  = id => { const s = suitOf(id); return s === 1 || s === 2; };
 const top = a => a[a.length - 1];
@@ -340,7 +406,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-let settings = Object.assign({ fourColor: false, letters: 'sv', timer: false, theme: 'green' }, store.get('pat.settings', {}));
+let settings = Object.assign({ fourColor: false, letters: 'sv', timer: false, theme: 'green', stockSide: 'left', autoMove: true }, store.get('pat.settings', {}));
 let stats = store.get('pat.stats', {});
 // Statistics from before difficulty levels: Dra 1 → Lätt, Dra 3 → Medel, FreeCell → Lätt
 if (!stats.v) {
@@ -356,23 +422,69 @@ let history = [];          // undo snapshots (JSON strings)
 let autoTimer = null;
 
 const ranks = () => settings.letters === 'int' ? RANKS_INT : RANKS_SV;
-const tabKeys = (g = S.game) => Array.from({ length: g === K ? 7 : 8 }, (_, i) => 't' + i);
+const TABN = { [K]: 7, [FC]: 8, [SP]: 10, [TP]: 0, [PY]: 0 };
+const tabKeys = (g = S.game) => Array.from({ length: TABN[g] }, (_, i) => 't' + i);
+
+/* TriPeaks and Pyramid: fixed card positions in rows. u = horizontal position in half-card steps.
+   A card is covered by the (up to two) cards in the row below that overlap it. */
+const GEOM = {
+  [TP]: (() => {
+    const rows = [[3, 9, 15], [2, 4, 8, 10, 14, 16], [1, 3, 5, 7, 9, 11, 13, 15, 17], [0, 2, 4, 6, 8, 10, 12, 14, 16, 18]];
+    const g = []; rows.forEach((r, ri) => r.forEach(u => g.push({ r: ri, u }))); return g;
+  })(),
+  [PY]: (() => { const g = []; for (let r = 0; r < 7; r++) for (let i = 0; i <= r; i++) g.push({ r, u: 6 - r + 2 * i }); return g; })()
+};
+const COVER = {};
+for (const g of [TP, PY]) {
+  const G = GEOM[g];
+  COVER[g] = G.map(a => G.map((b, j) => (b.r === a.r + 1 && Math.abs(b.u - a.u) === 1) ? j : -1).filter(j => j >= 0));
+}
+const pKeys = (g = S.game) => (GEOM[g] || []).map((_, i) => 'p' + i);
+const covered = i => COVER[S.game][i].some(j => S.piles['p' + j].length);
+function pileKeysFor(st) {
+  const g = st.game;
+  if (g === K) return ['stock', 'waste', ...FKEYS, ...tabKeys(K)];
+  if (g === FC) return [...cellKeys(st), ...FKEYS, ...tabKeys(FC)];
+  if (g === SP) return ['stock', ...SFKEYS, ...tabKeys(SP)];
+  if (g === TP) return ['stock', 'waste', ...pKeys(TP)];
+  return ['stock', 'waste', 'f0', ...pKeys(PY)];
+}
 const cellKeys = (st = S) => st.game === FC ? ALL_CKEYS.slice(0, st.ncells || 4) : [];
 
 /* ================= difficulty levels ================= */
 const LEVEL_NAMES = ['', 'Lätt', 'Medel', 'Svår', 'Expert'];
 const LEVELS = {
   [K]: [null,
-    { draw: 1, passes: Infinity, assist: true,  desc: 'Vänd upp 1 kort i taget. Du kan gå igenom högen hur många gånger som helst.' },
-    { draw: 3, passes: Infinity, assist: true,  desc: 'Vänd upp 3 kort i taget. Du kan gå igenom högen hur många gånger som helst.' },
-    { draw: 3, passes: 3,        assist: true,  desc: 'Vänd upp 3 kort i taget. Du får gå igenom högen högst 3 gånger.' },
-    { draw: 3, passes: 3,        assist: false, desc: 'Vänd upp 3 kort i taget, högst 3 gånger genom högen. Utan Ångra och Tips.' }],
+    { draw: 1, passes: Infinity, assist: true,  desc: 'Vänd upp 1 kort i taget. Du kan gå igenom kortleken hur många gånger som helst.' },
+    { draw: 3, passes: Infinity, assist: true,  desc: 'Vänd upp 3 kort i taget. Du kan gå igenom kortleken hur många gånger som helst.' },
+    { draw: 3, passes: 3,        assist: true,  desc: 'Vänd upp 3 kort i taget. Du får gå igenom kortleken högst 3 gånger (Las Vegas-regler).' },
+    { draw: 3, passes: 3,        assist: false, desc: 'Vänd upp 3 kort i taget, högst 3 gånger genom kortleken. Utan Ångra och Tips.' }],
   [FC]: [null,
     { cells: 4, assist: true,  desc: '4 fria platser. Alla givar går att vinna.' },
     { cells: 3, assist: true,  desc: '3 fria platser. Alla givar går att vinna.' },
     { cells: 2, assist: true,  desc: '2 fria platser. Alla givar går att vinna.' },
-    { cells: 2, assist: false, desc: '2 fria platser, utan Ångra och Tips. Alla givar går att vinna.' }]
+    { cells: 2, assist: false, desc: '2 fria platser, utan Ångra och Tips. Alla givar går att vinna.' }],
+  [SP]: [null,
+    { suits: 1, assist: true,  desc: 'En färg (bara spader). Lättast att få ihop hela sviter.' },
+    { suits: 2, assist: true,  desc: 'Två färger (spader och hjärter).' },
+    { suits: 4, assist: true,  desc: 'Alla fyra färgerna. Kräver tålamod!' },
+    { suits: 4, assist: false, desc: 'Alla fyra färgerna, utan Ångra och Tips.' }],
+  [TP]: [null,
+    { open: true,  wrap: true,  assist: true,  desc: 'Alla kort syns från början, och kung och ess hänger ihop.' },
+    { open: false, wrap: true,  assist: true,  desc: 'Korten vänds upp när de blir fria. Kung och ess hänger ihop.' },
+    { open: false, wrap: false, assist: true,  desc: 'Korten vänds upp när de blir fria. Kung och ess hänger inte ihop.' },
+    { open: false, wrap: false, assist: false, desc: 'Som Svår, men utan Ångra och Tips.' }],
+  [PY]: [null,
+    { passes: Infinity, assist: true,  desc: 'Du kan gå igenom kortleken hur många gånger som helst.' },
+    { passes: 3,        assist: true,  desc: 'Du får gå igenom kortleken högst 3 gånger.' },
+    { passes: 2,        assist: true,  desc: 'Du får gå igenom kortleken högst 2 gånger.' },
+    { passes: 2,        assist: false, desc: 'Högst 2 gånger genom kortleken, utan Ångra och Tips.' }]
 };
+function setSuits(st) {
+  const n = st.game === SP ? (LEVELS[SP][st.level] || LEVELS[SP][1]).suits : 4;
+  const list = n === 1 ? [0] : n === 2 ? [0, 1] : [0, 1, 2, 3];
+  SUITMAP = Array.from({ length: 104 }, (_, i) => list[Math.floor(i / 13) % list.length]);
+}
 const cfg = (st = S) => LEVELS[st.game][st.level] || LEVELS[st.game][1];
 const assist = () => cfg().assist;
 // Klondike: may the player turn the deck over again?
@@ -404,16 +516,17 @@ function shuffle(a) {
 }
 
 function makeState(game, level, deck) {
-  deck = deck ? deck.slice() : shuffle([...Array(52).keys()]);
+  deck = deck ? deck.slice() : shuffle([...Array(nCards(game)).keys()]);
   level = level >= 1 && level <= 4 ? level : 1;
   const c = LEVELS[game][level];
   const st = {
     v: 2, game, level, draw: c.draw || 1, ncells: c.cells || 0, deck: deck.slice(), piles: {},
-    up: Array(52).fill(false),
+    up: Array(nCards(game)).fill(false),
     score: 0, moves: 0, time: 0, won: false, counted: false, stuckShown: false,
     fan: 0, passes: 0
   };
   const d = deck.slice();
+  if (isExt(game)) { dealExt(st, d, c); return st; }
   FKEYS.forEach(k => { st.piles[k] = []; });
   if (game === K) {
     tabKeys(K).forEach(k => { st.piles[k] = []; });
@@ -431,6 +544,30 @@ function makeState(game, level, deck) {
   return st;
 }
 
+function dealExt(st, d, c) {
+  const g = st.game;
+  if (g === SP) {
+    SFKEYS.forEach(k => { st.piles[k] = []; });
+    tabKeys(SP).forEach(k => { st.piles[k] = []; });
+    for (let i = 0; i < 54; i++) st.piles['t' + (i % 10)].push(d.pop());   // 6,6,6,6,5,5,5,5,5,5
+    tabKeys(SP).forEach(k => { st.up[top(st.piles[k])] = true; });
+    st.piles.stock = d;                                                     // 50 cards = 5 deals
+    st.score = 500;
+    return;
+  }
+  pKeys(g).forEach(k => { st.piles[k] = [d.pop()]; });
+  st.piles.stock = d;
+  st.piles.waste = [];
+  if (g === PY) {
+    st.piles.f0 = [];
+    pKeys(g).forEach(k => { st.up[st.piles[k][0]] = true; });
+    st.up[top(st.piles.stock)] = true;          // the deck lies face up: its top card may be paired
+  } else {
+    pKeys(g).forEach((k, i) => { if (c.open || !COVER[TP][i].length) st.up[st.piles[k][0]] = true; });
+    const w = st.piles.stock.pop(); st.up[w] = true; st.piles.waste.push(w);
+    st.streak = 0;
+  }
+}
 function migrate(st) {
   // games saved before difficulty levels existed
   if (st && st.v === 2 && st.level == null) {
@@ -441,12 +578,13 @@ function migrate(st) {
 }
 function validState(st) {
   try {
-    if (!st || st.v !== 2 || (st.game !== K && st.game !== FC) || !(st.level >= 1 && st.level <= 4)) return false;
-    const need = st.game === K ? ['stock', 'waste', ...FKEYS, ...tabKeys(K)] : [...cellKeys(st), ...FKEYS, ...tabKeys(FC)];
+    if (!st || st.v !== 2 || !GAMES.includes(st.game) || !(st.level >= 1 && st.level <= 4)) return false;
+    const need = pileKeysFor(st);
     if (Object.keys(st.piles).length !== need.length) return false;
     if (!need.every(k => Array.isArray(st.piles[k]))) return false;
     const all = need.flatMap(k => st.piles[k]);
-    return all.length === 52 && new Set(all).size === 52 && Array.isArray(st.deck) && st.deck.length === 52;
+    const n = nCards(st.game);
+    return all.length === n && new Set(all).size === n && Array.isArray(st.deck) && st.deck.length === n && st.up.length === n;
   } catch (e) { return false; }
 }
 
@@ -471,7 +609,7 @@ function loadGame(g) {
 }
 // A new deal. FreeCell deals are checked with the solver so every deal can be won.
 function dealNew(game, level) {
-  if (game === K) return makeState(K, level);
+  if (game !== FC) return makeState(game, level);
   let st = null;
   for (let tries = 0; tries < 12; tries++) {
     st = makeState(FC, level);
@@ -483,7 +621,7 @@ function pushHistory() {
   history.push(JSON.stringify(S));
   if (history.length > 300) history.shift();
 }
-const statKey = (g = S.game, lv = S.level) => (g === K ? 'k' : 'f') + lv;
+const statKey = (g = S.game, lv = S.level) => STAT_PREFIX[g] + lv;
 function stat() {
   return stats[statKey()] || (stats[statKey()] = { played: 0, won: 0, best: 0, fewest: 0, bestTime: 0 });
 }
@@ -512,6 +650,7 @@ const emptyCols = () => tabKeys().filter(k => !S.piles[k].length).length;
 const capacity = toEmpty => (1 + freeCells()) * Math.pow(2, Math.max(0, emptyCols() - (toEmpty ? 1 : 0)));
 
 function canPick(key, idx) {
+  if (isExt()) return EXT[S.game].canPick(key, idx);
   const p = S.piles[key], k = kind(key);
   if (k === 's') return false;
   if (k === 't') {
@@ -524,6 +663,7 @@ function canPick(key, idx) {
 }
 function accepts(toKey, cards, fromKey) {
   if (toKey === fromKey) return false;
+  if (isExt()) return EXT[S.game].accepts(toKey, cards, fromKey);
   const k = kind(toKey), p = S.piles[toKey], c = cards[0];
   if (k === 'f') return cards.length === 1 && kind(fromKey) !== 'f' && canToFound(c, toKey);
   if (k === 'c') return cards.length === 1 && !p.length;
@@ -537,6 +677,7 @@ function accepts(toKey, cards, fromKey) {
 }
 
 function applyMove(fromKey, idx, toKey) {
+  if (isExt()) { EXT[S.game].apply(fromKey, idx, toKey); return; }
   const src = S.piles[fromKey];
   const cards = src.splice(idx);
   S.piles[toKey].push(...cards);
@@ -551,7 +692,7 @@ function applyMove(fromKey, idx, toKey) {
   }
 }
 function userMove(fromKey, idx, toKey) {
-  stopAuto(); clearHint();
+  stopAuto(); clearHint(); pySel = null;
   pushHistory();
   applyMove(fromKey, idx, toKey);
   S.moves++;
@@ -560,12 +701,13 @@ function userMove(fromKey, idx, toKey) {
 }
 
 function drawStock() {
-  if (S.game !== K || S.won) return;
+  if (S.won || !S.piles.stock) return;
+  if (isExt()) { stopAuto(); clearHint(); pySel = null; if (EXT[S.game].draw()) { S.moves++; markPlayed(); commit(); } return; }
   stopAuto(); clearHint();
   const st = S.piles.stock, w = S.piles.waste;
   if (!st.length) {
     if (!w.length) return;
-    if (!canRecycle()) { toast(`Du har gått igenom högen ${cfg().passes} gånger. Fler varv går inte.`, 3200); return; }
+    if (!canRecycle()) { toast(`Du har gått igenom kortleken ${cfg().passes} gånger. Fler varv går inte.`, 3200); return; }
     pushHistory();
     while (w.length) { const c = w.pop(); S.up[c] = false; st.push(c); }
     S.passes = (S.passes || 0) + 1;
@@ -587,8 +729,8 @@ function drawStock() {
 
 // After every change: check for a win, run automatic moves, or notice a dead end.
 function commit() {
-  if (FKEYS.every(k => S.piles[k].length === 13)) { win(); return; }
-  if (S.game === FC) visited.add(posKey(S.piles));
+  if (isWon()) { win(); return; }
+  if (S.game === FC || S.game === SP) visited.add(posKey(S.piles));
   save(); render();
   if (nextAuto()) {
     autoTimer = setTimeout(() => {
@@ -605,8 +747,13 @@ function commit() {
 }
 function stopAuto() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
 
+function isWon() {
+  if (S.game === SP) return SFKEYS.every(k => S.piles[k].length === 13);
+  if (S.game === TP || S.game === PY) return pKeys().every(k => !S.piles[k].length);
+  return FKEYS.every(k => S.piles[k].length === 13);
+}
 function canAutoFinish() {
-  if (S.won) return false;
+  if (S.won || isExt()) return false;
   if (S.game === K)
     return !S.piles.stock.length && !S.piles.waste.length && tabKeys().every(k => S.piles[k].every(c => S.up[c]));
   // FreeCell: every column already in descending order → the rest plays itself
@@ -617,10 +764,10 @@ function canAutoFinish() {
   });
 }
 // The next automatic move to a foundation, if any.
-function nextAuto() {
-  if (S.won) return null;
+function nextAuto(force) {
+  if (S.won || isExt()) return null;
   const finishing = canAutoFinish();
-  if (!finishing && S.game !== FC) return null;
+  if (!finishing && !force && !settings.autoMove) return null;
   const fr = [0, 0, 0, 0];
   FKEYS.forEach(k => { const p = S.piles[k]; if (p.length) fr[suitOf(p[0])] = p.length; });
   const keys = S.game === FC ? [...tabKeys(), ...cellKeys()] : [...tabKeys(), 'waste'];
@@ -631,7 +778,7 @@ function nextAuto() {
     const c = top(p), f = foundFor(c);
     if (!f) continue;
     if (!finishing) {
-      // FreeCell "safe" auto-play: only when no lower card of the other colour could still need it
+      // "safe" auto-play: only when no lower card of the other colour could still need it
       const r = rankOf(c), opp = isRed(c) ? [0, 3] : [1, 2];
       if (!(r <= 2 || opp.every(s => fr[s] >= r - 1))) continue;
     }
@@ -643,6 +790,7 @@ function nextAuto() {
 /* ---------- where a tapped card should go ---------- */
 function bestMove(key, idx) {
   if (!canPick(key, idx)) return null;
+  if (isExt()) return EXT[S.game].best(key, idx);
   const p = S.piles[key], cards = p.slice(idx), single = idx === p.length - 1, k = kind(key);
   if (k === 'f') return null;
   if (single) { const f = foundFor(cards[0]); if (f) return f; }
@@ -663,7 +811,13 @@ function bestMove(key, idx) {
 }
 
 /* ---------- hints ---------- */
-function findHint() { return S.game === K ? hintKlondike() : hintFreeCell(); }
+function findHint() {
+  if (isExt()) return EXT[S.game].hint();
+  if (S.game === K) return hintKlondike();
+  // with auto-play off, first suggest the obvious foundation moves the solver assumes
+  if (!settings.autoMove) { const m = nextAuto(true); if (m) return { from: m.from, idx: m.idx, to: m.to }; }
+  return hintFreeCell();
+}
 
 function hintKlondike() {
   const P = S.piles, tabs = tabKeys();
@@ -911,6 +1065,7 @@ function reachableWaste() {
   return set;
 }
 function hasUsefulMove() {
+  if (isExt()) return EXT[S.game].useful();
   if (S.game === FC) return freeCells() > 0 || emptyCols() > 0 || freeCellCandidates().length > 0;
   const h = findHint();
   if (h && !h.stock) return true;
@@ -920,6 +1075,264 @@ function hasUsefulMove() {
   }
   return false;
 }
+
+/* ================= Spider, TriPeaks, Pyramid ================= */
+let pySel = null;   // Pyramid: the card waiting for a partner
+function spiderRun(cards) {
+  for (let i = 0; i < cards.length; i++) {
+    const c = cards[i];
+    if (!S.up[c]) return false;
+    if (i && (suitOf(c) !== suitOf(cards[i - 1]) || rankOf(c) !== rankOf(cards[i - 1]) - 1)) return false;
+  }
+  return true;
+}
+function spiderCollect(key) {
+  const p = S.piles[key];
+  if (p.length < 13) return;
+  const run = p.slice(-13);
+  if (rankOf(run[0]) !== 13 || !spiderRun(run)) return;
+  const f = SFKEYS.find(k => !S.piles[k].length);
+  S.piles[f].push(...p.splice(-13));
+  if (p.length && !S.up[top(p)]) S.up[top(p)] = true;
+  S.score += 100;
+}
+// Spider moves worth making, best first.
+function spiderCandidates() {
+  const P = S.piles, tabs = tabKeys(), out = [[], [], [], []];
+  for (const t of tabs) {
+    const p = P[t];
+    if (!p.length) continue;
+    let s = p.length - 1;
+    while (s > 0 && S.up[p[s - 1]] && suitOf(p[s - 1]) === suitOf(p[s]) && rankOf(p[s - 1]) === rankOf(p[s]) + 1) s--;
+    for (let i = s; i < p.length; i++) {
+      const c = p[i], below = i > 0 ? p[i - 1] : null;
+      const belowFits = below != null && S.up[below] && rankOf(below) === rankOf(c) + 1;
+      const belowSame = belowFits && suitOf(below) === suitOf(c);
+      for (const t2 of tabs) {
+        if (t2 === t) continue;
+        const q = P[t2];
+        if (!q.length) { if (i === s && i > 0 && !belowFits) out[3].push({ from: t, idx: i, to: t2 }); continue; }
+        const tt = top(q);
+        if (!S.up[tt] || rankOf(tt) !== rankOf(c) + 1) continue;
+        if (suitOf(tt) === suitOf(c) && !belowSame) out[0].push({ from: t, idx: i, to: t2 });     // builds a one-suit run
+        else if (i === s && below != null && !S.up[below]) out[1].push({ from: t, idx: i, to: t2 }); // turns up a card
+        else if (i === s && !belowFits) out[2].push({ from: t, idx: i, to: t2 });
+      }
+    }
+  }
+  return out;
+}
+const tpAdj = (a, b) => { const d = Math.abs(rankOf(a) - rankOf(b)); return d === 1 || (cfg().wrap && d === 12); };
+const tpFree = () => pKeys().filter((k, i) => S.piles[k].length && !covered(i));
+const pyAvail = key => kind(key) === 'p'
+  ? (S.piles[key].length > 0 && !covered(+key.slice(1)))
+  : ((key === 'waste' || key === 'stock') && S.piles[key].length > 0);
+function pyAvailKeys() {
+  const a = pKeys().filter(pyAvail);
+  if (S.piles.waste.length) a.push('waste');
+  if (S.piles.stock.length) a.push('stock');
+  return a;
+}
+// Pyramid: only the top card of the deck is face up
+function pyFixStock() { const st = S.piles.stock; st.forEach((c, i) => { S.up[c] = i === st.length - 1; }); }
+
+const EXT = {
+  [SP]: {
+    canPick(key, idx) { return kind(key) === 't' && spiderRun(S.piles[key].slice(idx)); },
+    accepts(toKey, cards) {
+      if (kind(toKey) !== 't') return false;
+      const p = S.piles[toKey];
+      if (!p.length) return true;
+      const t = top(p);
+      return S.up[t] && rankOf(cards[0]) === rankOf(t) - 1;
+    },
+    apply(fromKey, idx, toKey) {
+      const src = S.piles[fromKey];
+      S.piles[toKey].push(...src.splice(idx));
+      if (src.length && !S.up[top(src)]) S.up[top(src)] = true;
+      S.score = Math.max(0, S.score - 1);
+      spiderCollect(toKey);
+    },
+    draw() {
+      const st = S.piles.stock;
+      if (!st.length) { toast('Kortleken är slut.'); return false; }
+      if (tabKeys().some(k => !S.piles[k].length)) { toast('Alla rader måste ha minst ett kort innan du kan dela ut nya kort.', 3200); return false; }
+      pushHistory();
+      for (const k of tabKeys()) { const c = st.pop(); S.up[c] = true; S.piles[k].push(c); }
+      tabKeys().forEach(spiderCollect);
+      S.score = Math.max(0, S.score - 1);
+      return true;
+    },
+    best(key, idx) {
+      const cards = S.piles[key].slice(idx), tabs = tabKeys(), n = tabs.length, start = +key.slice(1);
+      let any = null, empty = null;
+      for (let j = 1; j <= n; j++) {
+        const t = 't' + ((start + j) % n);
+        if (!this.accepts(t, cards)) continue;
+        const q = S.piles[t];
+        if (!q.length) { if (empty === null) empty = t; continue; }
+        if (suitOf(top(q)) === suitOf(cards[0])) return t;
+        if (any === null) any = t;
+      }
+      if (any) return any;
+      if (empty !== null && idx > 0) return empty;
+      return null;
+    },
+    hint() {
+      const c = spiderCandidates();
+      const pick = list => list.find(m => !leadsBack(m));
+      const m = pick(c[0]) || pick(c[1]) || pick(c[2]);
+      if (m) return m;
+      const hasEmpty = tabKeys().some(k => !S.piles[k].length);
+      if (S.piles.stock.length && !hasEmpty) return { stock: true };
+      const e = pick(c[3]);
+      if (e) return e;
+      if (S.piles.stock.length && hasEmpty) {
+        // fill the empty column so dealing is possible again
+        const to = tabKeys().find(k => !S.piles[k].length);
+        let from = null;
+        for (const t of tabKeys()) if (S.piles[t].length > 1 && (!from || S.piles[t].length > S.piles[from].length)) from = t;
+        if (from) {
+          const p = S.piles[from]; let s = p.length - 1;
+          while (s > 1 && spiderRun(p.slice(s - 1))) s--;
+          return { from, idx: s, to };
+        }
+      }
+      return c[0][0] || c[1][0] || c[2][0] || c[3][0] || null;
+    },
+    useful() {
+      if (S.piles.stock.length) return true;
+      // an empty column can always take a card, so the game isn't over while one exists
+      if (tabKeys().some(k => !S.piles[k].length) && tabKeys().some(k => S.piles[k].length > 1)) return true;
+      if (spiderCandidates().some(l => l.length)) return true;
+      // only call it a dead end when no legal move exists at all
+      for (const t of tabKeys()) {
+        const p = S.piles[t];
+        for (let i = p.length - 1; i >= 0 && this.canPick(t, i); i--)
+          for (const t2 of tabKeys()) if (t2 !== t && S.piles[t2].length && this.accepts(t2, p.slice(i))) return true;
+      }
+      return false;
+    }
+  },
+
+  [TP]: {
+    canPick(key) { return kind(key) === 'p' && S.piles[key].length > 0 && !covered(+key.slice(1)); },
+    accepts(toKey, cards, fromKey) {
+      return toKey === 'waste' && kind(fromKey) === 'p' && S.piles.waste.length > 0 && tpAdj(cards[0], top(S.piles.waste));
+    },
+    apply(fromKey, idx, toKey) {
+      S.piles.waste.push(S.piles[fromKey].pop());
+      S.streak = (S.streak || 0) + 1;
+      S.score += S.streak;                       // longer runs score more
+      pKeys().forEach((k, i) => { const p = S.piles[k]; if (p.length && !S.up[p[0]] && !covered(i)) S.up[p[0]] = true; });
+    },
+    draw() {
+      const st = S.piles.stock;
+      if (!st.length) { toast('Kortleken är slut.'); return false; }
+      pushHistory();
+      const c = st.pop(); S.up[c] = true; S.piles.waste.push(c);
+      S.streak = 0;
+      return true;
+    },
+    best(key) { return this.accepts('waste', [top(S.piles[key])], key) ? 'waste' : null; },
+    hint() {
+      const w = top(S.piles.waste);
+      let best = null, bestScore = -1;
+      for (const k of tpFree()) {
+        const c = S.piles[k][0];
+        if (!tpAdj(c, w)) continue;
+        // what would this uncover, and could we keep going? (face-down cards stay unknown)
+        const i = +k.slice(1);
+        S.piles[k].pop();
+        let score = 0;
+        for (const k2 of tpFree()) {
+          const c2 = S.piles[k2][0], j = +k2.slice(1);
+          const wasCovered = COVER[TP][j].includes(i) || COVER[TP][j].some(x => x === i);
+          if (wasCovered && COVER[TP][j].length) score += 2;
+          if (S.up[c2] && tpAdj(c2, c)) score += 1;
+        }
+        S.piles[k].push(c);
+        if (score > bestScore) { bestScore = score; best = { from: k, idx: 0, to: 'waste' }; }
+      }
+      if (best) return best;
+      if (S.piles.stock.length) return { stock: true };
+      return null;
+    },
+    useful() {
+      if (S.piles.stock.length) return true;
+      const w = top(S.piles.waste);
+      return tpFree().some(k => tpAdj(S.piles[k][0], w));
+    }
+  },
+
+  [PY]: {
+    canPick(key, idx) { return pyAvail(key) && idx === S.piles[key].length - 1; },
+    accepts(toKey, cards, fromKey) {
+      if (cards.length !== 1) return false;
+      const c = cards[0];
+      if (toKey === 'f0') return rankOf(c) === 13;
+      if (toKey === fromKey || !pyAvail(toKey)) return false;
+      return rankOf(c) + rankOf(top(S.piles[toKey])) === 13;
+    },
+    apply(fromKey, idx, toKey) {
+      const c = S.piles[fromKey].pop();
+      if (toKey === 'f0') S.piles.f0.push(c);
+      else S.piles.f0.push(c, S.piles[toKey].pop());
+      pyFixStock();
+    },
+    draw() {
+      const st = S.piles.stock, w = S.piles.waste;
+      if (st.length) {
+        pushHistory();
+        const c = st.pop(); S.up[c] = true; w.push(c);
+        pyFixStock();
+        return true;
+      }
+      if (!w.length) return false;
+      if (!canRecycle()) { toast(`Du har gått igenom kortleken ${cfg().passes} gånger. Fler varv går inte.`, 3200); return false; }
+      pushHistory();
+      while (w.length) st.push(w.pop());
+      pyFixStock();
+      S.passes = (S.passes || 0) + 1;
+      return true;
+    },
+    best(key) { return rankOf(top(S.piles[key])) === 13 ? 'f0' : null; },
+    candidates() {
+      const av = pyAvailKeys(), out = [];
+      const depth = k => kind(k) === 'p' ? GEOM[PY][+k.slice(1)].r : -1;
+      for (const k of av) if (rankOf(top(S.piles[k])) === 13) out.push({ from: k, idx: S.piles[k].length - 1, to: 'f0', d: depth(k) + 10 });
+      for (let a = 0; a < av.length; a++)
+        for (let b = a + 1; b < av.length; b++) {
+          const ka = av[a], kb = av[b];
+          if (rankOf(top(S.piles[ka])) + rankOf(top(S.piles[kb])) === 13)
+            out.push({ from: ka, idx: S.piles[ka].length - 1, to: kb, d: depth(ka) + depth(kb) });
+        }
+      return out.sort((x, y) => y.d - x.d);    // clearing the pyramid's bottom rows first opens more cards
+    },
+    hint() {
+      const c = this.candidates();
+      if (c.length) return c[0];
+      if (S.piles.stock.length || (S.piles.waste.length && canRecycle())) return { stock: true };
+      return null;
+    },
+    useful() {
+      if (this.candidates().length) return true;
+      // cards that can still turn up by going through the deck
+      const reach = new Set(S.piles.stock);
+      if (S.piles.waste.length) reach.add(top(S.piles.waste));
+      if (canRecycle()) S.piles.waste.forEach(c => reach.add(c));
+      const pyr = pKeys().filter(pyAvail).map(k => top(S.piles[k]));
+      const r = [...reach];
+      for (const c of r) {
+        if (rankOf(c) === 13) return true;
+        if (pyr.some(p => rankOf(p) + rankOf(c) === 13)) return true;
+      }
+      if (S.piles.stock.length > 1 || canRecycle())
+        for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (rankOf(r[i]) + rankOf(r[j]) === 13) return true;
+      return false;
+    }
+  }
+};
 
 /* ================= drawing the table ================= */
 const board = $('#board');
@@ -932,7 +1345,7 @@ const pos = [];
 const suitSvg = s => `<svg viewBox="0 0 100 100"><use href="#s${s}"/></svg>`;
 
 function buildCards() {
-  for (let id = 0; id < 52; id++) {
+  for (let id = 0; id < 104; id++) {
     const el = document.createElement('div');
     el.className = 'card';
     el.dataset.id = id;
@@ -956,15 +1369,35 @@ function buildSlots() {
     board.insertBefore(d, board.firstChild);
     slotEls[key] = d;
   };
-  if (S.game === K) mk('stock', 'stock', '<span class="recycle">↻</span>');
-  else cellKeys().forEach(k => mk(k, 'cell'));
-  FKEYS.forEach(k => mk(k, 'found', ranks()[0]));
-  tabKeys().forEach(k => mk(k, 'tabslot', S.game === K ? 'K' : ''));
+  const g = S.game;
+  if (g === K || g === PY) mk('stock', 'stock', '<span class="recycle">↻</span>');
+  if (g === SP || g === TP) mk('stock', 'stock', '');
+  if (g === TP || g === PY) mk('waste', 'tabslot', '');
+  if (g === PY) mk('f0', 'tabslot', '');
+  cellKeys().forEach(k => mk(k, 'cell'));
+  if (g === K || g === FC) FKEYS.forEach(k => mk(k, 'found', ranks()[0]));
+  if (g === SP) SFKEYS.forEach(k => mk(k, 'tabslot', ''));
+  tabKeys().forEach(k => mk(k, 'tabslot', g === K ? 'K' : ''));
+}
+// Card faces depend on the game (Spider has 104 cards and may use fewer suits).
+function refreshFaces() {
+  const n = nCards(S.game);
+  cardEls.forEach((el, id) => {
+    if (id >= n) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    const s = suitOf(id);
+    if (el._s !== s) {
+      el._s = s;
+      el.querySelector('.face').className = 'face s' + s;
+      el.querySelectorAll('use').forEach(u => u.setAttribute('href', '#s' + s));
+    }
+  });
 }
 function applySettings() {
   document.body.classList.toggle('four', settings.fourColor);
   document.body.classList.toggle('timer', settings.timer);
   document.body.classList.toggle('fc', S.game === FC);
+  document.body.classList.toggle('noscore', !SCORED[S.game]);
   document.body.classList.toggle('noassist', !assist());
   document.body.dataset.theme = settings.theme;
   try {
@@ -973,29 +1406,51 @@ function applySettings() {
   } catch (e) {}
   const R = ranks();
   cardEls.forEach((el, id) => { el.querySelector('.rank').textContent = R[rankOf(id) - 1]; });
-  FKEYS.forEach(k => { if (slotEls[k]) slotEls[k].textContent = R[0]; });
+  if (S.game === K || S.game === FC) FKEYS.forEach(k => { if (slotEls[k]) slotEls[k].textContent = R[0]; });
 }
 
 function layout() {
-  const W = board.clientWidth, H = board.clientHeight;
-  const n = S.game === K ? 7 : 8;
+  const W = board.clientWidth, H = board.clientHeight, g = S.game;
+  const mir = settings.stockSide === 'right';
   const gap = Math.max(6, Math.round(W * 0.014));
+  // number of card widths across, and how many card heights must fit vertically
+  const n = { [K]: 7, [FC]: 8, [SP]: 10, [TP]: 10, [PY]: 7 }[g];
   let cw = (W - gap * (n + 1)) / n;
-  cw = Math.floor(Math.min(cw, (H * 0.27) / 1.4, 170));
+  if (g === TP) cw = Math.min(cw, (H - gap * 3.5) / 3.5 / 1.4);
+  else if (g === PY) cw = Math.min(cw, (H - gap * 2) / 4 / 1.4);
+  else cw = Math.min(cw, (H * 0.27) / 1.4);
+  cw = Math.floor(Math.min(cw, 170));
   const ch = Math.round(cw * 1.4);
   const x0 = Math.round((W - (cw * n + gap * (n - 1))) / 2);
-  L = { W, H, cw, ch, gap, topY: gap, tabY: gap * 2 + ch + Math.round(gap * 0.5) };
+  L = { W, H, cw, ch, gap, topY: gap, tabY: gap * 2 + ch + Math.round(gap * 0.5), fanDir: mir ? -1 : 1 };
   const X = i => x0 + i * (cw + gap);
+  const C = i => X(mir ? n - 1 - i : i);              // top-row column, mirrored when the deck is on the right
+  const U = u => x0 + u * (cw + gap) / 2;               // half-card steps (TriPeaks, Pyramid)
   board.style.setProperty('--cw', cw + 'px');
   board.style.setProperty('--ch', ch + 'px');
   PL = {};
-  if (S.game === K) {
-    PL.stock = { x: X(0), y: L.topY, kind: 'stack' };
-    PL.waste = { x: X(1), y: L.topY, kind: 'waste' };
-    FKEYS.forEach((k, i) => { PL[k] = { x: X(3 + i), y: L.topY, kind: 'stack' }; });
+  if (g === K) {
+    PL.stock = { x: C(0), y: L.topY, kind: 'stack' };
+    PL.waste = { x: C(1), y: L.topY, kind: 'waste' };
+    FKEYS.forEach((k, i) => { PL[k] = { x: C(3 + i), y: L.topY, kind: 'stack' }; });
+  } else if (g === FC) {
+    cellKeys().forEach((k, i) => { PL[k] = { x: C(i), y: L.topY, kind: 'stack' }; });
+    FKEYS.forEach((k, i) => { PL[k] = { x: C(4 + i), y: L.topY, kind: 'stack' }; });
+  } else if (g === SP) {
+    PL.stock = { x: C(0), y: L.topY, kind: 'stack' };
+    SFKEYS.forEach((k, i) => { PL[k] = { x: C(2 + i), y: L.topY, kind: 'stack' }; });
   } else {
-    cellKeys().forEach((k, i) => { PL[k] = { x: X(i), y: L.topY, kind: 'stack' }; });
-    FKEYS.forEach((k, i) => { PL[k] = { x: X(4 + i), y: L.topY, kind: 'stack' }; });
+    const G = GEOM[g];
+    G.forEach((p, i) => { PL['p' + i] = { x: U(p.u), y: L.topY + Math.round(p.r * ch * 0.5), kind: 'free', z: 300 + p.r * 20 + i }; });
+    if (g === TP) {
+      const y = L.topY + Math.round(ch * 2.5) + Math.round(gap * 1.5);
+      PL.stock = { x: U(mir ? 10 : 6), y, kind: 'stack' };
+      PL.waste = { x: U(mir ? 6 : 10), y, kind: 'stack' };
+    } else {
+      PL.stock = { x: U(mir ? 12 : 0), y: L.topY, kind: 'stack' };
+      PL.waste = { x: U(mir ? 10 : 2), y: L.topY, kind: 'stack' };
+      PL.f0 = { x: U(mir ? 0 : 12), y: L.topY, kind: 'stack' };
+    }
   }
   tabKeys().forEach((k, i) => { PL[k] = { x: X(i), y: L.tabY, kind: 'tab' }; });
   for (const k in slotEls) { const p = PL[k]; if (p) slotEls[k].style.transform = `translate(${p.x}px, ${p.y}px)`; }
@@ -1007,7 +1462,7 @@ function tabOffsets(p) {
   for (let i = 0; i < p.length - 1; i++) S.up[p[i]] ? up++ : down++;
   if (L.ch + down * fd + up * fu > avail) {
     if (down) fd = Math.max(L.ch * 0.05, Math.min(fd, (avail - L.ch - up * fu) / down));
-    if (up && L.ch + down * fd + up * fu > avail) fu = Math.max(L.ch * 0.12, (avail - L.ch - down * fd) / up);
+    if (up && L.ch + down * fd + up * fu > avail) fu = Math.max(L.ch * (S.game === SP ? 0.07 : 0.12), (avail - L.ch - down * fd) / up);
   }
   return { fd, fu };
 }
@@ -1017,13 +1472,17 @@ function render() {
   for (const k in PL) {
     const pl = PL[k], p = S.piles[k];
     if (pl.kind === 'stack') {
-      p.forEach((id, i) => { pos[id] = { x: pl.x, y: pl.y }; z[id] = (k === 'stock' ? 10 : 200) + i; });
+      // Spider's deck shows one small step per deal that is left
+      const step = k === 'stock' && S.game === SP ? L.cw * 0.14 * L.fanDir : 0;
+      p.forEach((id, i) => { pos[id] = { x: pl.x + Math.floor(i / 10) * step, y: pl.y }; z[id] = (k === 'stock' ? 10 : 200) + i; });
+    } else if (pl.kind === 'free') {
+      p.forEach((id, i) => { pos[id] = { x: pl.x, y: pl.y }; z[id] = pl.z + i; });
     } else if (pl.kind === 'waste') {
       const n = p.length;
       const vis = S.draw === 3 ? Math.min(S.fan == null ? 3 : Math.max(1, S.fan), n) : 1;
       p.forEach((id, i) => {
         const j = i - (n - vis);
-        pos[id] = { x: pl.x + (j > 0 ? j * L.cw * 0.34 : 0), y: pl.y };
+        pos[id] = { x: pl.x + (j > 0 ? j * L.cw * 0.34 * L.fanDir : 0), y: pl.y };
         z[id] = 100 + i;
       });
     } else {
@@ -1032,8 +1491,13 @@ function render() {
       p.forEach((id, i) => { pos[id] = { x: pl.x, y: Math.round(y) }; z[id] = 300 + i; y += S.up[id] ? fu : fd; });
     }
   }
-  for (let id = 0; id < 52; id++) {
+  const selCard = pySel && S.piles[pySel] && S.piles[pySel].length ? top(S.piles[pySel]) : -1;
+  const coveredIds = new Set();
+  pKeys().forEach((k, i) => { if (S.piles[k].length && covered(i)) coveredIds.add(S.piles[k][0]); });
+  for (let id = 0; id < nCards(S.game); id++) {
     const el = cardEls[id];
+    el.classList.toggle('sel', id === selCard);
+    el.classList.toggle('covered', coveredIds.has(id));
     const t = `translate(${pos[id].x}px, ${pos[id].y}px)`;
     if (el.style.transform !== t) {
       el.style.zIndex = 1000 + z[id];          // lift while sliding
@@ -1046,7 +1510,8 @@ function render() {
     el.classList.toggle('up', S.up[id]);
     el.classList.remove('dragging');
   }
-  if (slotEls.stock) slotEls.stock.classList.toggle('empty-all', !S.piles.stock.length && (!S.piles.waste.length || !canRecycle()));
+  if (slotEls.stock) slotEls.stock.classList.toggle('empty-all',
+    !S.piles.stock.length && (S.game === SP || S.game === TP || !S.piles.waste.length || !canRecycle()));
 
   $('#score').textContent = S.score;
   $('#moves').textContent = S.moves;
@@ -1057,11 +1522,13 @@ function render() {
 
 function footText() {
   const st = stats[statKey()];
-  let name = `${S.game === K ? 'Klondike' : 'FreeCell'} · ${LEVEL_NAMES[S.level]}`;
-  if (S.game === K && cfg().passes !== Infinity) name += ` · Varv ${(S.passes || 0) + 1} av ${cfg().passes}`;
-  if (!st || !st.played) return `${name}   ·   Tryck på ett kort för att flytta det, eller dra det med fingret.`;
+  let name = `${GAME_NAMES[S.game]} · ${LEVEL_NAMES[S.level]}`;
+  if ((S.game === K || S.game === PY) && cfg().passes !== Infinity) name += ` · Varv ${(S.passes || 0) + 1} av ${cfg().passes}`;
+  if (S.game === SP) name += ` · Utdelningar kvar: ${S.piles.stock.length / 10}`;
+  if (S.game === TP) name += ` · Kvar i kortleken: ${S.piles.stock.length}`;
+  if (!st || !st.played) return `${name}   ·   ${S.game === PY ? 'Tryck på två kort som tillsammans blir 13.' : 'Tryck på ett kort för att flytta det, eller dra det med fingret.'}`;
   let t = `${name}   ·   Vunna spel: ${st.won} av ${st.played}`;
-  if (S.game === K) t += `   ·   Bästa poäng: ${st.best}`;
+  if (SCORED[S.game]) t += `   ·   Bästa poäng: ${st.best}`;
   else if (st.fewest) t += `   ·   Färst drag: ${st.fewest}`;
   if (settings.timer && st.bestTime) t += `   ·   Bästa tid: ${fmt(st.bestTime)}`;
   return t;
@@ -1090,7 +1557,7 @@ function dialog(title, text, buttons, leftAlign) {
   $('#modal').hidden = false;
 }
 function showWin() {
-  let txt = S.game === K ? `Poäng: ${S.score}   ·   Drag: ${S.moves}` : `Drag: ${S.moves}`;
+  let txt = SCORED[S.game] ? `Poäng: ${S.score}   ·   Drag: ${S.moves}` : `Drag: ${S.moves}`;
   if (settings.timer) txt += `   ·   Tid: ${fmt(S.time || 0)}`;
   dialog('Du vann! 🎉', txt, [
     { label: 'Stäng' },
@@ -1104,18 +1571,212 @@ function showStuck() {
   btns.push({ label: 'Spela om', action: restartDeal }, { label: 'Nytt spel', primary: true, action: () => newGame() });
   dialog('Inga fler drag', 'Det verkar inte finnas några fler drag att göra i det här spelet.', btns);
 }
-const LEVEL_RULES = {
-  [K]: '\n\nSvårighetsgrad: Lätt vänder 1 kort i taget. Medel vänder 3. Svår vänder 3 och tillåter bara 3 varv genom högen. Expert är som Svår, men utan Ångra och Tips.',
-  [FC]: '\n\nSvårighetsgrad: Lätt har 4 fria platser, Medel 3 och Svår 2. Expert har 2 platser och saknar Ångra och Tips. Alla givar går att vinna.'
-};
-const RULES = {
-  [K]: 'Målet är att flytta alla kort till de fyra högarna uppe till höger, en hög per färg, i ordning från ess till kung.\n\n' +
-       'I raderna nedanför lägger du korten i fallande ordning, med omväxlande röda och svarta kort. Du kan flytta flera kort på en gång.\n\n' +
-       'Bara en kung kan läggas på en tom plats. Tryck på högen uppe till vänster för att vända upp nya kort.',
-  [FC]: 'Alla kort ligger synliga från början. Målet är att flytta alla kort till de fyra högarna uppe till höger, en hög per färg, i ordning från ess till kung.\n\n' +
-        'I raderna lägger du korten i fallande ordning, med omväxlande röda och svarta kort.\n\n' +
-        'Rutorna uppe till vänster rymmer ett kort var. Vilket kort som helst får läggas på en tom rad. Ju fler lediga platser, desto fler kort kan du flytta på en gång.'
-};
+/* ---------- how to play ---------- */
+// a small picture of a card inside the text, e.g. mc(7, 1) = 7 of hearts
+const mc = (r, st) => `<span class="mc s${st}">${r ? ranks()[r - 1] : ''}<svg viewBox="0 0 100 100"><use href="#s${st}"/></svg></span>`;
+const TAP_LINE = 'Tryck på ett kort så flyttas det dit det passar bäst. Du kan också dra kortet med fingret dit du vill. Om kortet skakar finns det ingen plats för det just nu.';
+function helpGame(g) {
+  const R = ranks();
+  const goalBuild = `Flytta alla 52 kort upp till de fyra <b>högarna</b>. Varje hög är en färg och byggs i ordning från ess till kung: ${mc(1, 1)} ${mc(2, 1)} ${mc(3, 1)} … ${mc(13, 1)}`;
+  const H = {
+    [K]: {
+      goal: goalBuild + '.',
+      table: [
+        '<b>Raderna</b>: sju rader med kort. Bara det nedersta kortet i varje rad är uppvänt från början.',
+        '<b>Kortleken</b>: resten av korten, nedvända. Tryck på den för att vända upp nya kort.',
+        '<b>Högarna</b>: fyra tomma platser där korten samlas, en per färg.'],
+      moves: [
+        `I raderna lägger du ett kort på ett kort som är <b>ett steg högre och har motsatt färg</b> (röd på svart, svart på röd). Till exempel ${mc(7, 1)} på ${mc(8, 0)}, eller ${mc(6, 3)} på ${mc(7, 1)}.`,
+        `Du kan flytta flera kort på en gång om de redan ligger i ordning. ${mc(8, 0)} ${mc(7, 1)} ${mc(6, 3)} kan till exempel flyttas till en röd nia.`,
+        'När ett nedvänt kort blir fritt vänds det upp av sig självt.',
+        'Bara en kung, eller en rad som börjar med en kung, får läggas på en tom plats i raderna.',
+        'Ett ess läggs upp på en tom hög. Sedan bygger du på i samma färg: 2, 3, 4 och så vidare.',
+        'Hittar du inget att flytta, tryck på kortleken för att vända upp nya kort. När kortleken är slut trycker du på den tomma platsen för att börja om.',
+        'Kort som säkert kan läggas upp på högarna flyttas dit av sig självt (går att stänga av i menyn).',
+        TAP_LINE],
+      tips: [
+        'Försök först vända upp de nedvända korten, helst i de längsta raderna.',
+        'Gör inte en rad tom om du inte har en kung att lägga där.',
+        'Kör du fast: tryck på Tips, eller ångra några drag och prova en annan väg.',
+        'Alla givar går inte att vinna. Det är en del av spelet och inget fel av dig.',
+        'Poängen följer klassiska Windows-regler: 10 poäng för varje kort som läggs upp på högarna, 5 för varje kort som vänds upp i raderna eller flyttas dit från de vända korten.']
+    },
+    [FC]: {
+      goal: goalBuild + '.',
+      table: [
+        '<b>Raderna</b>: åtta rader. Alla kort syns från början, inget är dolt.',
+        '<b>De fria platserna</b> längst upp: här kan du parkera ett kort var en stund. Hur många det finns beror på svårighetsgraden.',
+        '<b>Högarna</b>: fyra tomma platser där korten samlas, en per färg.'],
+      moves: [
+        `I raderna lägger du ett kort på ett kort som är <b>ett steg högre och har motsatt färg</b>, till exempel ${mc(7, 1)} på ${mc(8, 0)}.`,
+        'Vilket kort som helst får läggas på en tom rad.',
+        'Ett kort i taget kan läggas på en fri plats. Därifrån kan det senare flyttas tillbaka till raderna eller upp på en hög.',
+        'Du kan flytta flera ordnade kort på en gång. Hur många beror på hur många fria platser och tomma rader du har. Appen räknar ut det åt dig.',
+        'Kort som säkert kan läggas upp på högarna flyttas dit av sig självt (går att stänga av i menyn).',
+        TAP_LINE],
+      tips: [
+        'Alla givar går att vinna. Det finns alltid en lösning från början.',
+        'Fyll inte de fria platserna i onödan. Lediga platser gör att du kan flytta fler kort på en gång.',
+        'Leta upp essen och tvåorna tidigt och gräv fram dem.',
+        'En tom rad är mycket värdefull.',
+        'Tips-knappen räknar ut en väg som leder till vinst.']
+    },
+    [SP]: {
+      goal: `Spider spelas med två kortlekar, 104 kort. Målet är att bygga hela <b>sviter</b> i samma färg, från kung ner till ess: ${mc(13, 0)} ${mc(12, 0)} ${mc(11, 0)} ${mc(10, 0)} … ${mc(1, 0)}. En färdig svit flyttas bort automatiskt. När alla åtta sviter är klara har du vunnit.`,
+      table: [
+        '<b>Raderna</b>: tio rader. Bara det nedersta kortet i varje rad är uppvänt.',
+        '<b>Kortleken</b>: 50 kort som räcker till fem utdelningar. De små trappstegen visar hur många utdelningar som är kvar.',
+        'Platserna längst upp fylls med de färdiga sviterna.'],
+      moves: [
+        `Du får lägga ett kort på ett kort som är <b>ett steg högre, oavsett färg</b>. ${mc(9, 1)} på ${mc(10, 0)} går bra.`,
+        `Men flera kort kan bara flyttas <b>tillsammans</b> om de är i samma färg och i ordning, till exempel ${mc(9, 0)} ${mc(8, 0)} ${mc(7, 0)}.`,
+        'Vilket kort som helst, eller en ordnad grupp, får läggas på en tom rad.',
+        'När ett nedvänt kort blir fritt vänds det upp av sig självt.',
+        'Tryck på kortleken för att lägga ett nytt kort överst på varje rad. Det går bara när ingen rad är tom.',
+        TAP_LINE],
+      tips: [
+        'Börja gärna på Lätt. Då är alla kort spader och det är lätt att få ihop hela sviter.',
+        'Bygg i samma färg när du kan, annars blir korten svåra att flytta senare.',
+        'Vänd upp nedvända kort och försök tömma en rad. Tomma rader är guld värda.',
+        'Dela ut nya kort först när du inte hittar fler bra drag.',
+        'Poängen börjar på 500. Varje drag kostar 1 poäng (även Ångra), och varje färdig svit ger 100 poäng.']
+    },
+    [TP]: {
+      goal: 'Ta bort alla 28 korten i de tre topparna.',
+      table: [
+        '<b>Topparna</b>: tre pyramider av kort. Ett kort är <b>fritt</b> när inget annat kort ligger över det.',
+        '<b>Kortleken</b> och, bredvid den, <b>det uppvända kortet</b>.'],
+      moves: [
+        `Tryck på ett fritt kort som är <b>ett steg högre eller lägre</b> än det uppvända kortet. Färgen spelar ingen roll. På en sjua kan du lägga en sexa eller en åtta.`,
+        `Kortet du tar blir det nya uppvända kortet, så du kan fortsätta i en lång kedja: ${mc(7, 3)} ${mc(8, 1)} ${mc(9, 0)} ${mc(8, 2)} ${mc(7, 1)}`,
+        'Hittar du inget kort som passar, tryck på kortleken för att vända upp ett nytt. Kortleken går bara att gå igenom en gång.',
+        `På Lätt och Medel hänger kung och ess ihop: på en kung får du lägga ett ess, och tvärtom (${mc(12, 2)} ${mc(13, 0)} ${mc(1, 1)} ${mc(2, 3)}).`,
+        'Du kan också dra kortet med fingret till det uppvända kortet.'],
+      tips: [
+        'Långa kedjor ger mest poäng: första kortet ger 1 poäng, nästa 2, sedan 3 och så vidare.',
+        'Välj gärna kort som frigör nedvända kort.',
+        'Tänk ett par steg framåt innan du vänder upp ett nytt kort, eftersom det bryter kedjan.']
+    },
+    [PY]: {
+      goal: 'Ta bort alla 28 korten i pyramiden.',
+      table: [
+        '<b>Pyramiden</b>: sju rader med kort. Ett kort är <b>fritt</b> när inget kort ligger över det. Fria kort visar hela bilden, täckta kort bara hörnet.',
+        '<b>Kortleken</b> ligger med framsidan upp, och bredvid den hamnar <b>de vända korten</b>. Det översta kortet i båda högarna får användas i ett par.',
+        'Platsen på andra sidan samlar de borttagna korten.'],
+      moves: [
+        `Ta bort två fria kort som tillsammans blir <b>13</b>. Ess räknas som 1, knekt som 11 och dam som 12. Paren är:` +
+          `<div class="pairs"><span>${mc(1, 0)} + ${mc(12, 1)}</span><span>${mc(2, 3)} + ${mc(11, 2)}</span><span>${mc(3, 1)} + ${mc(10, 0)}</span>` +
+          `<span>${mc(4, 2)} + ${mc(9, 3)}</span><span>${mc(5, 0)} + ${mc(8, 1)}</span><span>${mc(6, 3)} + ${mc(7, 2)}</span></div>`,
+        `En kung ${mc(13, 1)} är värd 13 och tas bort ensam. Tryck bara på den.`,
+        'Tryck på det första kortet (det lyser blått) och sedan på det andra. Du kan också dra det ena kortet till det andra.',
+        'Hittar du inget par, tryck på kortleken. Dess kort läggs då åt sidan och nästa kort syns.',
+        'Vill du para ihop kortlekens kort med ett annat kort: tryck först på det andra kortet och sedan på kortleken, eller dra kortet dit.'],
+      tips: [
+        'Ta bort korten längst ner i pyramiden först. De täcker flest andra kort.',
+        'Titta på kortlekens kort och de vända korten varje gång. De passar ofta ihop med något i pyramiden, eller med varandra.',
+        'Tryck på Tips om du inte hittar något par.']
+    }
+  }[g];
+  const ABOUT = {
+    [K]: 'Reglerna och poängen följer den klassiska patiensen i Windows. Nivån Svår, med högst 3 varv genom kortleken, är den så kallade Las Vegas-varianten. ' +
+         'Även med perfekt spel går ungefär var femte giv inte att vinna, så förluster hör till.',
+    [FC]: 'Reglerna följer klassiska FreeCell från Windows: åtta rader med 7, 7, 7, 7, 6, 6, 6 och 6 kort. Kort som har lagts upp på högarna får inte flyttas tillbaka. ' +
+          'Hur många kort du kan flytta på en gång räknas så här: antalet lediga fria platser plus 1, och det dubblas för varje tom rad. Med 2 lediga platser och en tom rad kan du alltså flytta 6 kort. ' +
+          'I vanlig FreeCell går nästan alla givar att vinna, och här kontrolleras dessutom varje giv innan den delas ut.',
+    [SP]: 'Reglerna och poängen följer Spider från Windows: 54 kort i tio rader (6, 6, 6, 6, 5, 5, 5, 5, 5, 5) och 50 kort i kortleken, som räcker till fem utdelningar. ' +
+          'Nya kort kan inte delas ut så länge någon rad är tom. Lätt (en färg) och Medel (två färger: spader och hjärter) är samma varianter som i Windows.',
+    [TP]: 'Det finns olika versioner av TriPeaks. I de flesta hänger kung och ess ihop, men i vissa gör de inte det. Därför finns båda: på Lätt och Medel hänger de ihop, på Svår och Expert inte. ' +
+          'Som i standardreglerna går kortleken bara att gå igenom en gång.',
+    [PY]: 'Reglerna följer standardversionen av Pyramid: både det översta kortet i kortleken och det översta av de vända korten får användas, och kortleken ligger med framsidan upp som i Microsofts version. ' +
+          'Du har vunnit när pyramiden är tom, även om det finns kort kvar i kortleken. Tre varv genom kortleken (Medel) är en vanlig variant. På Lätt får du gå igenom den hur många gånger som helst.'
+  };
+  const ul = items => '<ul>' + items.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  let html = `<h3>Målet</h3><p class="lead">${H.goal}</p>`;
+  html += `<h3>Bordet</h3>${ul(H.table)}`;
+  html += `<h3>Så spelar du</h3>${ul(H.moves)}`;
+  html += `<h3>Tips</h3>${ul(H.tips)}`;
+  html += `<h3>Om reglerna</h3><p>${ABOUT[g]}</p>`;
+  html += '<h3>Svårighetsgrader</h3>' + ul([1, 2, 3, 4].map(lv =>
+    `<b>${LEVEL_NAMES[lv]}</b>${lv === S.level && g === S.game ? ' (vald nu)' : ''}: ${LEVELS[g][lv].desc}`));
+  html += '<p>Byt svårighetsgrad under Meny. På Expert finns inte Ångra och Tips.</p>';
+  html += helpCards();
+  return html;
+}
+function helpCards() {
+  const R = ranks();
+  let html = '<h3>Om korten</h3>';
+  html += `<p>En kortlek har 52 kort i fyra <b>färger</b>: spader ${mc(0, 0)} och klöver ${mc(0, 3)} är svarta, hjärter ${mc(0, 1)} och ruter ${mc(0, 2)} är röda. ` +
+          'Ordet ”färg” betyder alltså spader, hjärter, ruter eller klöver, inte bara röd eller svart.</p>';
+  html += `<p>Varje färg har 13 kort. Från lägst till högst:</p><p>${[1,2,3,4,5,6,7,8,9,10,11,12,13].map(r => mc(r, 1)).join(' ')}</p>`;
+  html += `<p>${R[0]} = ess (räknas som 1), ${R[10]} = knekt (11), ${R[11]} = dam (12), ${R[12]} = kung (13). I alla spelen här är esset lägst.</p>`;
+  html += '<h3>Knapparna</h3><ul>' +
+    '<li><b>Nytt spel</b> lägger ut en ny giv.</li>' +
+    '<li><b>Ångra</b> tar tillbaka ditt senaste drag. Du kan ångra flera gånger i rad.</li>' +
+    '<li><b>Tips</b> visar ett bra drag med ett gult sken.</li>' +
+    '<li><b>Meny</b>: byt spel eller svårighetsgrad, spela om samma giv, ändra utseende och se din statistik.</li></ul>' +
+    '<p>Spelet sparas automatiskt. Stänger du det fortsätter du där du slutade nästa gång, i samma spel.</p>';
+  return html;
+}
+function openHelp() {
+  closeMenu(); clearHint();
+  $('#hTitle').textContent = 'Så spelar du ' + GAME_NAMES[S.game];
+  $('#hBody').innerHTML = helpGame(S.game);
+  $('#help').hidden = false;
+  $('#help .panel').scrollTop = 0;
+}
+function closeHelp() { $('#help').hidden = true; }
+
+// Labels the parts of the table directly on the board.
+function showParts() {
+  closeHelp();
+  const tabs = tabKeys();
+  const parts = {
+    [K]:  [[['stock'], 'Kortleken'], [['waste'], 'Uppvända kort'], [FKEYS, 'Högarna', 'ess → kung'], [tabs, 'Raderna']],
+    [FC]: [[cellKeys(), 'Fria platser'], [FKEYS, 'Högarna', 'ess → kung'], [tabs, 'Raderna']],
+    [SP]: [[['stock'], 'Kortleken'], [SFKEYS, 'Färdiga sviter'], [tabs, 'Raderna']],
+    [TP]: [[pKeys(), 'Topparna'], [['stock'], 'Kortleken'], [['waste'], 'Uppvänt kort']],
+    [PY]: [[pKeys(), 'Pyramiden'], [['stock'], 'Kortleken'], [['waste'], 'Vända kort'], [['f0'], 'Borttagna', 'kort']]
+  }[S.game];
+  const ov = document.createElement('div');
+  ov.id = 'parts';
+  let html = '';
+  for (const [keys, label, sub] of parts) {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const k of keys) {
+      const pl = PL[k];
+      if (!pl) continue;
+      x1 = Math.min(x1, pl.x); y1 = Math.min(y1, pl.y);
+      let r = pl.x + L.cw, b = pl.y + L.ch;
+      for (const id of S.piles[k] || []) { r = Math.max(r, pos[id].x + L.cw); b = Math.max(b, pos[id].y + L.ch); }
+      x2 = Math.max(x2, r); y2 = Math.max(y2, b);
+    }
+    if (x1 === Infinity) continue;
+    const pad = 4;
+    html += `<div class="area" style="left:${x1 - pad}px;top:${y1 - pad}px;width:${x2 - x1 + 2 * pad}px;height:${y2 - y1 + 2 * pad}px"></div>`;
+    const fs = Math.round(Math.min(21, Math.max(15, L.cw * 0.17)));
+    html += `<div class="lbl" style="left:${(x1 + x2) / 2}px;top:${(y1 + y2) / 2}px;font-size:${fs}px;white-space:normal;max-width:${Math.max(x2 - x1 + L.gap, 80)}px">${label}${sub ? `<small>${sub}</small>` : ''}</div>`;
+  }
+  html += '<div class="close">Tryck var som helst för att stänga</div>';
+  ov.innerHTML = html;
+  const close = () => { clearTimeout(t); ov.remove(); };
+  const t = setTimeout(close, 12000);
+  ov.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); close(); });
+  board.appendChild(ov);
+}
+
+// The first time someone opens a game they have never played, offer the instructions.
+function maybeWelcome() {
+  const key = 'pat.seen.' + S.game;
+  if (store.get(key, false)) return;
+  store.set(key, true);
+  const played = [1, 2, 3, 4].some(lv => { const s = stats[statKey(S.game, lv)]; return s && s.played; });
+  if (played || !$('#modal').hidden) return;
+  dialog(`Välkommen till ${GAME_NAMES[S.game]}!`,
+    'Vill du se hur man spelar? Du hittar alltid instruktionerna under Meny → Så spelar du.', [
+      { label: 'Inte nu' },
+      { label: 'Visa hur man spelar', primary: true, action: openHelp }
+    ]);
+}
 
 /* ---------- hint highlight ---------- */
 let hintT;
@@ -1138,14 +1799,17 @@ function showHint() {
   if (S.won) return;
   const h = findHint();
   if (h && h.impossible) { toast('Jag hittar ingen väg till vinst härifrån. Prova Ångra eller Nytt spel.', 3500); return; }
-  if (!h || !hasUsefulMove()) { toast('Inga fler drag. Prova Ångra eller Nytt spel.'); return; }
+  if (!h || !hasUsefulMove()) { toast('Jag hittar inga fler bra drag. Prova Ångra eller Nytt spel.', 3200); return; }
   if (h.stock) {
     flash([S.piles.stock.length ? cardEls[top(S.piles.stock)] : slotEls.stock]);
-    toast(S.piles.stock.length ? 'Tryck på högen för att vända upp ett kort.' : 'Tryck på den tomma högen för att börja om.');
+    toast(S.game === SP ? 'Tryck på kortleken för att dela ut nya kort.'
+      : S.game === PY && S.piles.stock.length ? 'Tryck på kortleken för att lägga kortet åt sidan och se nästa.'
+      : S.piles.stock.length ? 'Tryck på kortleken för att vända upp ett kort.' : 'Tryck på den tomma kortleken för att börja om.');
     return;
   }
-  const dp = S.piles[h.to];
-  flash([cardEls[S.piles[h.from][h.idx]], dp.length ? cardEls[top(dp)] : slotEls[h.to]]);
+  const dp = S.piles[h.to], src = cardEls[S.piles[h.from][h.idx]];
+  if (S.game === PY && h.to === 'f0') { flash([src]); return; }
+  flash([src, dp.length ? cardEls[top(dp)] : slotEls[h.to]]);
 }
 function nope(id) {
   const el = cardEls[id];
@@ -1229,10 +1893,10 @@ function celebrate(done) {
 
 function win() {
   S.won = true;
-  stopAuto(); clearHint();
+  stopAuto(); clearHint(); pySel = null;
   const st = stat();
   st.won++;
-  if (S.game === K) st.best = Math.max(st.best, S.score);
+  if (SCORED[S.game]) st.best = Math.max(st.best, S.score);
   else st.fewest = st.fewest ? Math.min(st.fewest, S.moves) : S.moves;
   if (S.time) st.bestTime = st.bestTime ? Math.min(st.bestTime, S.time) : S.time;
   save(); render();
@@ -1243,8 +1907,11 @@ function win() {
 function startState(st) {
   stopAuto(); clearHint();
   S = st;
+  const po = document.getElementById('parts'); if (po) po.remove();
   visited = new Set();
   fcPlan = new Map();
+  pySel = null;
+  setSuits(S); refreshFaces();
   buildSlots(); applySettings(); layout();
   save(); render();
   commit();
@@ -1284,43 +1951,63 @@ function switchGame(g) {
   save();
   const st = loadGame(g);
   startState(st);
+  setTimeout(maybeWelcome, 300);
 }
 function undo() {
   if (!history.length || S.won || !assist()) return;
   stopAuto(); clearHint();
-  const time = S.time, counted = S.counted;
+  const time = S.time, counted = S.counted, scoreBefore = S.score;
+  pySel = null;
   S = JSON.parse(history.pop());
   S.time = time; S.counted = counted;
+  if (S.game === SP) S.score = Math.max(0, Math.min(scoreBefore, S.score) - 1);   // Windows: every move, undo too, costs 1
   save(); render();
 }
 function tapCard(id) {
   clearHint();
   if (S.won) return;
   const loc = locate(id);
+  if (S.game === PY) { pyramidTap(id, loc); return; }
   if (loc.key === 'stock') { drawStock(); return; }
   const dest = bestMove(loc.key, loc.idx);
   if (dest) userMove(loc.key, loc.idx, dest);
   else nope(id);
 }
 
+// Pyramid: tap one card, then its partner (a king goes by itself).
+function pyramidTap(id, loc) {
+  const key = loc.key;
+  if (!EXT[PY].canPick(key, loc.idx)) { if (key === 'stock') drawStock(); else nope(id); return; }
+  if (rankOf(id) === 13) { userMove(key, loc.idx, 'f0'); return; }
+  if (pySel && pySel !== key && pyAvail(pySel) && rankOf(top(S.piles[pySel])) + rankOf(id) === 13) {
+    const from = pySel;
+    userMove(from, S.piles[from].length - 1, key);
+    return;
+  }
+  if (key === 'stock') { pySel = null; drawStock(); return; }   // no partner chosen: turn the deck
+  pySel = pySel === key ? null : key;
+  render();
+}
+
 /* ---------- menu ---------- */
 function renderMenu() {
-  const cur = { game: S.game, level: String(S.level), theme: settings.theme, fourColor: settings.fourColor ? '1' : '0', letters: settings.letters, timer: settings.timer ? '1' : '0' };
+  const cur = { game: S.game, level: String(S.level), theme: settings.theme, fourColor: settings.fourColor ? '1' : '0', letters: settings.letters,
+    timer: settings.timer ? '1' : '0', stockSide: settings.stockSide, autoMove: settings.autoMove ? '1' : '0' };
   document.querySelectorAll('#menu [data-set]').forEach(seg => {
     seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cur[seg.dataset.set]));
   });
   $('#lvdesc').textContent = cfg().desc;
   let html = '';
-  for (const g of [K, FC]) {
-    html += `<div class="srow head"><b>${g === K ? 'Klondike' : 'FreeCell'}</b></div>`;
+  for (const g of GAMES) {
+    html += `<div class="srow head"><b>${GAME_NAMES[g]}</b></div>`;
     let any = false;
     for (let lv = 1; lv <= 4; lv++) {
       const s = stats[statKey(g, lv)];
       if (!s || !s.played) continue;
       any = true;
       let d = `${LEVEL_NAMES[lv]}: vunna ${s.won} av ${s.played}`;
-      if (g === K && s.won) d += ` · bästa poäng ${s.best}`;
-      if (g === FC && s.fewest) d += ` · färst drag ${s.fewest}`;
+      if (SCORED[g] && s.won) d += ` · bästa poäng ${s.best}`;
+      if (!SCORED[g] && s.fewest) d += ` · färst drag ${s.fewest}`;
       if (s.bestTime && s.won) d += ` · bästa tid ${fmt(s.bestTime)}`;
       html += `<div class="srow"><span>${d}</span></div>`;
     }
@@ -1337,8 +2024,11 @@ function setOption(name, v) {
   if (name === 'fourColor') settings.fourColor = v === '1';
   if (name === 'letters') settings.letters = v;
   if (name === 'timer') settings.timer = v === '1';
+  if (name === 'stockSide') settings.stockSide = v;
+  if (name === 'autoMove') settings.autoMove = v === '1';
   store.set('pat.settings', settings);
-  applySettings(); renderMenu(); render();
+  applySettings(); layout(); renderMenu(); render();
+  if (name === 'autoMove' && settings.autoMove) commit();
 }
 document.querySelectorAll('#menu [data-set]').forEach(seg => {
   seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setOption(seg.dataset.set, b.dataset.v); });
@@ -1346,11 +2036,10 @@ document.querySelectorAll('#menu [data-set]').forEach(seg => {
 $('#mClose').onclick = closeMenu;
 $('#menu').addEventListener('click', e => { if (e.target.id === 'menu') closeMenu(); });
 $('#mRestart').onclick = () => { closeMenu(); confirmRestart(); };
-$('#mRules').onclick = () => {
-  dialog(S.game === K ? 'Regler – Klondike' : 'Regler – FreeCell',
-    RULES[S.game] + LEVEL_RULES[S.game] + '\n\nTryck på ett kort så flyttas det dit det passar bäst. Du kan också dra korten med fingret.',
-    [{ label: 'Stäng', primary: true }], true);
-};
+$('#mRules').onclick = openHelp;
+$('#hClose').onclick = closeHelp;
+$('#hParts').onclick = showParts;
+$('#help').addEventListener('click', e => { if (e.target.id === 'help') closeHelp(); });
 $('#mReset').onclick = () => {
   dialog('Nollställ statistik?', 'All statistik för alla spel tas bort.', [
     { label: 'Avbryt' },
@@ -1376,11 +2065,12 @@ board.addEventListener('pointerdown', e => {
   e.preventDefault();
   const id = +el.dataset.id;
   const loc = locate(id);
-  if (loc.key === 'stock') { drawStock(); return; }
+  if (loc.key === 'stock' && S.game !== PY) { drawStock(); return; }
   if (S.won) return;
   if (!canPick(loc.key, loc.idx)) {
+    if (loc.key === 'stock') { drawStock(); return; }
     const p = S.piles[loc.key];
-    if (loc.key === 'waste' && p.length) tapCard(top(p));   // a covered waste card: use the top one
+    if (loc.key === 'waste' && p.length && S.game === K) tapCard(top(p));   // a covered waste card: use the top one
     else if (S.up[id]) nope(id);
     return;
   }
@@ -1405,7 +2095,7 @@ board.addEventListener('pointermove', e => {
 function dropTarget(cx, cy, cards, fromKey) {
   let best = null, bestD = Infinity;
   for (const k in PL) {
-    if (k === 'stock' || k === 'waste') continue;
+    if (k === 'stock' || (k === 'waste' && S.game !== TP && S.game !== PY)) continue;
     const p = PL[k];
     const x1 = p.x - L.gap / 2, x2 = p.x + L.cw + L.gap / 2;
     const y1 = p.y - L.ch * 0.3, y2 = p.kind === 'tab' ? L.H + 50 : p.y + L.ch * 1.3;
@@ -1441,10 +2131,13 @@ setInterval(() => {
 
 /* ================= start ================= */
 buildCards();
-const startGame = store.get('pat.current', K) === FC ? FC : K;
+const savedGame = store.get('pat.current', K);
+const startGame = GAMES.includes(savedGame) ? savedGame : K;
 S = loadGame(startGame);
+setSuits(S); refreshFaces();
 buildSlots(); applySettings(); layout(); render();
 commit();
+setTimeout(maybeWelcome, 500);
 
 let rT;
 const relayout = () => { clearTimeout(rT); rT = setTimeout(() => { layout(); render(); }, 60); };
@@ -1464,7 +2157,8 @@ window.__sol = {
   get S() { return S; },
   set S(v) { history = []; startState(v); },
   makeState, dealNew, findHint, solveFreeCell, tapCard, canRecycle, migrate, validState, bestMove, hasUsefulMove, nextAuto, canAutoFinish, userMove, shuffle,
-  celebrate, get autoPending() { return !!autoTimer; },
+  celebrate, get autoPending() { return !!autoTimer; }, drawStock, isWon, accepts, canPick, EXT, pyramidTap, locate, openHelp, showParts,
+  get pySel() { return pySel; },
   flushAuto() { let m; while ((m = nextAuto())) { stopAuto(); applyMove(m.from, m.idx, m.to); commit(); } stopAuto(); }
 };
 })();
