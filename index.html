@@ -64,6 +64,15 @@
   .info { display: flex; gap: 22px; font-size: 22px; align-items: baseline; }
   .info b { font-size: 28px; font-variant-numeric: tabular-nums; }
   .info .tm { display: none; }
+  /* game + difficulty badge in the top bar (tap = open menu) */
+  #lvbadge {
+    min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 20px; font-weight: 700;
+    color: #10251a; box-shadow: none; white-space: nowrap; align-self: center;
+  }
+  #lvbadge.l1 { background: #9ff0bf; }
+  #lvbadge.l2 { background: #ffe066; }
+  #lvbadge.l3 { background: #ffb36b; }
+  #lvbadge.l4 { background: #ff8a8a; }
   body.timer .info .tm { display: block; }
   body.noscore .info .sc { display: none; }
 
@@ -281,6 +290,7 @@
       <button id="btnMenu">☰ Meny</button>
     </div>
     <div class="info">
+      <button id="lvbadge" aria-label="Spel och svårighetsgrad – öppna menyn"></button>
       <div class="sc">Poäng <b id="score">0</b></div>
       <div>Drag <b id="moves">0</b></div>
       <div class="tm">Tid <b id="time">0:00</b></div>
@@ -1515,6 +1525,9 @@ function render() {
 
   $('#score').textContent = S.score;
   $('#moves').textContent = S.moves;
+  const badge = $('#lvbadge');
+  badge.textContent = `${GAME_NAMES[S.game]} · ${LEVEL_NAMES[S.level]}`;
+  badge.className = 'l' + S.level;
   $('#time').textContent = fmt(S.time || 0);
   $('#btnUndo').disabled = !history.length || S.won;
   $('#foot').textContent = footText();
@@ -1713,7 +1726,8 @@ function helpCards() {
     '<li><b>Nytt spel</b> lägger ut en ny giv.</li>' +
     '<li><b>Ångra</b> tar tillbaka ditt senaste drag. Du kan ångra flera gånger i rad.</li>' +
     '<li><b>Tips</b> visar ett bra drag med ett gult sken.</li>' +
-    '<li><b>Meny</b>: byt spel eller svårighetsgrad, spela om samma giv, ändra utseende och se din statistik.</li></ul>' +
+    '<li><b>Meny</b>: byt spel eller svårighetsgrad, spela om samma giv, ändra utseende och se din statistik.</li>' +
+    '<li>Den färgade lappen högst upp visar vilket spel och vilken svårighetsgrad du spelar: grön = Lätt, gul = Medel, orange = Svår, röd = Expert. Tryck på den för att öppna menyn.</li></ul>' +
     '<p>Spelet sparas automatiskt. Stänger du det fortsätter du där du slutade nästa gång, i samma spel.</p>';
   return html;
 }
@@ -2051,6 +2065,7 @@ $('#btnNew').onclick = () => confirmNew();
 $('#btnUndo').onclick = undo;
 $('#btnHint').onclick = showHint;
 $('#btnMenu').onclick = openMenu;
+$('#lvbadge').onclick = openMenu;
 
 /* ================= touch / mouse ================= */
 let drag = null;

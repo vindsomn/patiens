@@ -1,6 +1,6 @@
 // Keeps a copy of the game on the device so it works without internet.
 // Serves the saved copy right away, and quietly refreshes it when online.
-const CACHE = 'patiens-v10';
+const CACHE = 'patiens-v11';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
