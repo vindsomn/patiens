@@ -31,7 +31,11 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     overscroll-behavior: none;
     touch-action: manipulation;   /* no double-tap zoom (iPad Safari ignores user-scalable=no) */
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;   /* iPhone: no text enlarging when turned sideways */
   }
+  /* Zoom protection: nothing pans or zooms the page, except scrolling inside menus and help */
+  #bar, #foot, .overlay { touch-action: none; }
+  .panel, .dialog { touch-action: pan-y; }
   #app {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
     display: flex; flex-direction: column;
@@ -225,6 +229,26 @@
   body[data-theme="red"]    { --felt: #7a2333; --felt-dark: #571824; --felt-light: #8f2c3e; --back: #1f4fa0; }
   body[data-theme="brown"]  { --felt: #6b4a2b; --felt-dark: #4d351e; --felt-light: #7e5834; --back: #1f6a4a; }
   body[data-theme="dark"]   { --felt: #2c3034; --felt-dark: #1b1e21; --felt-light: #383d42; --back: #9a2236; }
+
+  /* Phones and small windows: smaller bar so the cards get the room */
+  @media (max-width: 700px), (max-height: 560px) {
+    #bar { padding: 6px 8px; gap: 6px; }
+    .btns { gap: 6px; }
+    #bar button { min-height: 44px; font-size: 17px; padding: 0 12px; }
+    .info { gap: 12px; font-size: 17px; }
+    .info b { font-size: 21px; }
+    #lvbadge { min-height: 36px; font-size: 16px; padding: 0 12px; }
+    #foot { font-size: 14px; padding: 2px 6px 4px; }
+    .dialog { padding: 20px 18px; }
+    .dialog h2 { font-size: 26px; }
+    .dialog p { font-size: 19px; }
+    .dialog button, .panel button { min-height: 50px; font-size: 19px; }
+    .panel { padding: 16px 16px 20px; }
+    .panel h2 { font-size: 26px; }
+    .help p, .help li { font-size: 18px; }
+  }
+  /* Phone turned sideways: hide the bottom line (the level is shown at the top) */
+  @media (max-height: 460px) { #foot { display: none; } }
 
   #fx { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5800; }
 
@@ -1422,7 +1446,7 @@ function applySettings() {
 function layout() {
   const W = board.clientWidth, H = board.clientHeight, g = S.game;
   const mir = settings.stockSide === 'right';
-  const gap = Math.max(6, Math.round(W * 0.014));
+  const gap = Math.max(W < 600 ? 4 : 6, Math.round(W * 0.014));
   // number of card widths across, and how many card heights must fit vertically
   const n = { [K]: 7, [FC]: 8, [SP]: 10, [TP]: 10, [PY]: 7 }[g];
   let cw = (W - gap * (n + 1)) / n;
@@ -1728,7 +1752,12 @@ function helpCards() {
     '<li><b>Tips</b> visar ett bra drag med ett gult sken.</li>' +
     '<li><b>Meny</b>: byt spel eller svårighetsgrad, spela om samma giv, ändra utseende och se din statistik.</li>' +
     '<li>Den färgade lappen högst upp visar vilket spel och vilken svårighetsgrad du spelar: grön = Lätt, gul = Medel, orange = Svår, röd = Expert. Tryck på den för att öppna menyn.</li></ul>' +
-    '<p>Spelet sparas automatiskt. Stänger du det fortsätter du där du slutade nästa gång, i samma spel.</p>';
+    '<p>Spelet sparas automatiskt. Stänger du det fortsätter du där du slutade nästa gång, i samma spel.</p>' +
+    '<h3>Om skärmen zoomas in</h3><ul>' +
+    '<li>Vänta ett par sekunder. Spelet zoomar normalt tillbaka av sig självt.</li>' +
+    '<li>Annars: sätt två fingrar på skärmen och nyp ihop dem.</li>' +
+    '<li>Blev allt förstorat, även klockan och menyerna utanför spelet, är det iPadens egen zoomfunktion. Dubbeltryck då med <b>tre fingrar</b> samtidigt. ' +
+    'Den kan stängas av under Inställningar → Hjälpmedel → Zoom.</li></ul>';
   return html;
 }
 function openHelp() {
@@ -2134,7 +2163,33 @@ function endDrag(e, cancelled) {
 }
 board.addEventListener('pointerup', e => endDrag(e, false));
 board.addEventListener('pointercancel', e => endDrag(e, true));
-document.addEventListener('gesturestart', e => e.preventDefault());
+/* ---------- zoom protection ----------
+   iPad/iPhone Safari ignores "user-scalable=no", so pinching is blocked here instead.
+   If the page still ends up zoomed in (it can happen), pinching is allowed again so it can be
+   undone by hand, and the view is also put back automatically after a moment. */
+const zoomed = () => !!(window.visualViewport && window.visualViewport.scale > 1.01);
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => { if (!zoomed()) e.preventDefault(); }, { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && !zoomed()) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {          // a quick second tap must never zoom
+  const now = Date.now();
+  if (now - lastTouchEnd < 320 && !e.target.closest('button, .panel, .dialog')) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+function resetZoom() {
+  const m = document.querySelector('meta[name=viewport]');
+  if (!m) return;
+  const base = 'width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover';
+  m.setAttribute('content', base + ', maximum-scale=1.0');     // changing the tag makes Safari zoom back out
+  setTimeout(() => m.setAttribute('content', base + ', maximum-scale=1'), 300);
+}
+if (window.visualViewport) {
+  let zT;
+  window.visualViewport.addEventListener('resize', () => {
+    clearTimeout(zT);
+    if (zoomed()) zT = setTimeout(() => { if (zoomed()) resetZoom(); }, 1500);
+  });
+}
 
 /* ================= clock ================= */
 setInterval(() => {
