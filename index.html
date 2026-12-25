@@ -146,7 +146,8 @@
     border: calc(var(--cw) * 0.05) solid #fff;
   }
 
-  .card.covered .mid { display: none; }   /* overlapped cards in TriPeaks/Pyramid show only the corner */
+  .card.covered .mid { display: none; }
+  .aka { font-style: italic; color: #456; margin: 0 0 4px; }   /* overlapped cards in TriPeaks/Pyramid show only the corner */
   .card.sel > div { box-shadow: 0 0 0 4px #35c0ff, 0 0 18px 4px #35c0ff; }
   .card.hint > div, .slot.hint {
     box-shadow: 0 0 0 4px var(--gold), 0 0 20px 4px var(--gold);
@@ -212,7 +213,7 @@
   .srow { display: flex; flex-direction: column; gap: 2px; font-size: 19px; padding: 9px 0; border-bottom: 1px solid #e3e7e4; }
   .srow b { font-size: 20px; }
   body.fc .k-only { display: none; }
-  body.noassist #btnUndo, body.noassist #btnHint { display: none; }
+  body.noassist #btnUndo, body.nohint #btnHint { display: none; }
   .lvdesc { font-size: 19px; color: #3d5246; margin: 10px 2px 4px; line-height: 1.35; }
   .themes { display: flex; gap: 10px; flex-wrap: wrap; }
   .themes button {
@@ -230,6 +231,8 @@
   .gamegrid button[data-v="spiderette"] { background: #5b3270; }
   .gamegrid button[data-v="tripeaks"] { background: #6b4a2b; }
   .gamegrid button[data-v="pyramid"]  { background: #17606a; }
+  .gamegrid button small { display: block; font-size: 13px; font-weight: 500; opacity: .85; margin-top: 1px; }
+  .gamegrid button { line-height: 1.15; padding-top: 6px; padding-bottom: 6px; }
   .gamegrid button.on { border-color: var(--gold); box-shadow: 0 0 0 2px #000 inset; }
   .gamegrid button.on::before, #menu .seg[data-set="level"] button.on::before { content: "✓ "; }
   /* level buttons in the same colours as the badge at the top */
@@ -286,6 +289,7 @@
     .gamegrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .panel .seg.wide button { font-size: 17px; }
   }
+  @media (max-width: 400px) { .gamegrid button { font-size: 18px; hyphens: manual; -webkit-hyphens: manual; } }
 
   #fx { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 5800; }
 
@@ -370,12 +374,12 @@
 
     <h3>Spel</h3>
     <div class="gamegrid" data-set="game">
-      <button data-v="klondike">Klondike</button>
-      <button data-v="freecell">FreeCell</button>
-      <button data-v="spider">Spider</button>
-      <button data-v="spiderette">Spiderette</button>
-      <button data-v="tripeaks">TriPeaks</button>
-      <button data-v="pyramid">Pyramid</button>
+      <button data-v="klondike">Harpan<small>Klondike</small></button>
+      <button data-v="freecell">Kungen<small>FreeCell</small></button>
+      <button data-v="spider">Spindel&shy;harpan<small>Spider</small></button>
+      <button data-v="spiderette">Spiderette<small>Spider med 1 kortlek</small></button>
+      <button data-v="tripeaks">De tre topparna<small>TriPeaks</small></button>
+      <button data-v="pyramid">Pyramiden<small>Pyramid</small></button>
     </div>
 
     <h3>Svårighetsgrad</h3>
@@ -395,7 +399,7 @@
       <div class="seg" data-set="stockSide"><button data-v="left">Vänster</button><button data-v="right">Höger</button></div>
     </div>
     <div class="opt">
-      <span>Lägg upp kort automatiskt<br><small style="color:#567">Klondike och FreeCell</small></span>
+      <span>Lägg upp kort automatiskt<br><small style="color:#567">Harpan och Kungen</small></span>
       <div class="seg" data-set="autoMove"><button data-v="0">Av</button><button data-v="1">På</button></div>
     </div>
     <div class="opt">
@@ -443,7 +447,16 @@
 /* ================= basics ================= */
 const K = 'klondike', FC = 'freecell', SP = 'spider', SE = 'spiderette', TP = 'tripeaks', PY = 'pyramid';
 const GAMES = [K, FC, SP, SE, TP, PY];
-const GAME_NAMES = { [K]: 'Klondike', [FC]: 'FreeCell', [SP]: 'Spider', [SE]: 'Spiderette', [TP]: 'TriPeaks', [PY]: 'Pyramid' };
+// Swedish names first; the international name is shown small under it in the menu.
+const GAME_NAMES = { [K]: 'Harpan', [FC]: 'Kungen', [SP]: 'Spindelharpan', [SE]: 'Spiderette', [TP]: 'De tre topparna', [PY]: 'Pyramiden' };
+const INTL_NAMES = { [K]: 'Klondike', [FC]: 'FreeCell', [SP]: 'Spider', [SE]: 'Spider med 1 kortlek', [TP]: 'TriPeaks', [PY]: 'Pyramid' };
+const NAME_NOTE = {
+  [K]:  'Harpan heter Klondike på engelska. Det var namnet i svenska Windows, och många säger bara ”patiens” när de menar Harpan.',
+  [FC]: 'Kungen heter FreeCell på engelska.',
+  [SP]: 'Spindelharpan heter Spider på engelska.',
+  [SE]: 'Spiderette heter likadant på svenska. Den är Spindelharpan med en enda kortlek.',
+  [TP]: 'De tre topparna heter TriPeaks på engelska. Den kallas ibland också De tre tornen.',
+  [PY]: 'Pyramiden heter Pyramid på engelska.' };
 const STAT_PREFIX = { [K]: 'k', [FC]: 'f', [SP]: 's', [SE]: 'e', [TP]: 't', [PY]: 'p' };
 const SCORED = { [K]: true, [SP]: true, [SE]: true, [TP]: true };      // games that show points
 // Each game has its own table colour, so you can always see which game you are in.
@@ -525,32 +538,32 @@ const LEVELS = {
   [K]: [null,
     { draw: 1, passes: Infinity, assist: true,  desc: 'Vänd upp 1 kort i taget. Du kan gå igenom kortleken hur många gånger som helst.' },
     { draw: 3, passes: Infinity, assist: true,  desc: 'Vänd upp 3 kort i taget. Du kan gå igenom kortleken hur många gånger som helst.' },
-    { draw: 3, passes: 3,        assist: true,  desc: 'Vänd upp 3 kort i taget. Du får gå igenom kortleken högst 3 gånger (Las Vegas-regler).' },
+    { draw: 3, passes: 3,        assist: true,  desc: 'Vänd upp 3 kort i taget. Du får gå igenom kortleken högst 3 gånger (Las Vegas-regler). Utan Tips.' },
     { draw: 3, passes: 3,        assist: false, desc: 'Vänd upp 3 kort i taget, högst 3 gånger genom kortleken. Utan Ångra och Tips.' }],
   [FC]: [null,
     { cells: 4, assist: true,  desc: '4 fria platser. Alla givar går att vinna.' },
     { cells: 3, assist: true,  desc: '3 fria platser. Alla givar går att vinna.' },
-    { cells: 2, assist: true,  desc: '2 fria platser. Alla givar går att vinna.' },
+    { cells: 2, assist: true,  desc: '2 fria platser, utan Tips. Alla givar går att vinna.' },
     { cells: 2, assist: false, desc: '2 fria platser, utan Ångra och Tips. Alla givar går att vinna.' }],
   [SP]: [null,
     { suits: 1, assist: true,  desc: 'En färg (bara spader). Lättast att få ihop hela sviter.' },
     { suits: 2, assist: true,  desc: 'Två färger (spader och hjärter).' },
-    { suits: 4, assist: true,  desc: 'Alla fyra färgerna. Kräver tålamod!' },
+    { suits: 4, assist: true,  desc: 'Alla fyra färgerna, utan Tips. Kräver tålamod!' },
     { suits: 4, assist: false, desc: 'Alla fyra färgerna, utan Ångra och Tips.' }],
   [SE]: [null,
     { suits: 1, assist: true,  desc: 'En färg (bara spader). Lättast att få ihop hela sviter.' },
     { suits: 2, assist: true,  desc: 'Två färger (spader och hjärter).' },
-    { suits: 4, assist: true,  desc: 'Alla fyra färgerna, som i den vanliga Spiderette. Svår att vinna!' },
+    { suits: 4, assist: true,  desc: 'Alla fyra färgerna, som i den vanliga Spiderette, utan Tips. Svår att vinna!' },
     { suits: 4, assist: false, desc: 'Alla fyra färgerna, utan Ångra och Tips.' }],
   [TP]: [null,
     { open: true,  wrap: true,  assist: true,  desc: 'Alla kort syns från början, och kung och ess hänger ihop.' },
     { open: false, wrap: true,  assist: true,  desc: 'Korten vänds upp när de blir fria. Kung och ess hänger ihop.' },
-    { open: false, wrap: false, assist: true,  desc: 'Korten vänds upp när de blir fria. Kung och ess hänger inte ihop.' },
+    { open: false, wrap: false, assist: true,  desc: 'Korten vänds upp när de blir fria. Kung och ess hänger inte ihop. Utan Tips.' },
     { open: false, wrap: false, assist: false, desc: 'Som Svår, men utan Ångra och Tips.' }],
   [PY]: [null,
     { passes: Infinity, assist: true,  desc: 'Du kan gå igenom kortleken hur många gånger som helst.' },
     { passes: 3,        assist: true,  desc: 'Du får gå igenom kortleken högst 3 gånger.' },
-    { passes: 2,        assist: true,  desc: 'Du får gå igenom kortleken högst 2 gånger.' },
+    { passes: 2,        assist: true,  desc: 'Du får gå igenom kortleken högst 2 gånger. Utan Tips.' },
     { passes: 2,        assist: false, desc: 'Högst 2 gånger genom kortleken, utan Ångra och Tips.' }]
 };
 function setSuits(st) {
@@ -559,7 +572,8 @@ function setSuits(st) {
   SUITMAP = Array.from({ length: 104 }, (_, i) => list[Math.floor(i / 13) % list.length]);
 }
 const cfg = (st = S) => LEVELS[st.game][st.level] || LEVELS[st.game][1];
-const assist = () => cfg().assist;
+const assist = () => cfg().assist;                 // Ångra (Undo): every level except Expert
+const hintOn = () => S.level <= 2;                  // Tips: only on Lätt and Medel
 // Klondike: may the player turn the deck over again?
 const canRecycle = () => (S.passes || 0) < cfg().passes - 1;
 function prefLevel(g) {
@@ -1591,6 +1605,7 @@ function applySettings() {
   document.body.classList.toggle('fc', S.game === FC);
   document.body.classList.toggle('noscore', !SCORED[S.game]);
   document.body.classList.toggle('noassist', !assist());
+  document.body.classList.toggle('nohint', !hintOn());
   document.body.dataset.theme = GAME_THEME[S.game];
   try {
     const felt = getComputedStyle(document.body).getPropertyValue('--felt-dark').trim();
@@ -1796,7 +1811,7 @@ function helpGame(g) {
       tips: [
         'Försök först vända upp de nedvända korten, helst i de längsta raderna.',
         'Gör inte en rad tom om du inte har en kung att lägga där.',
-        'Kör du fast: tryck på Tips, eller ångra några drag och prova en annan väg.',
+        'Kör du fast: ångra några drag och prova en annan väg, eller tryck på Tips (på Lätt och Medel).',
         'Alla givar går inte att vinna. Det är en del av spelet och inget fel av dig.',
         'Poängen följer klassiska Windows-regler: 10 poäng för varje kort som läggs upp på högarna, 5 för varje kort som vänds upp i raderna eller flyttas dit från de vända korten.']
     },
@@ -1818,10 +1833,10 @@ function helpGame(g) {
         'Fyll inte de fria platserna i onödan. Lediga platser gör att du kan flytta fler kort på en gång.',
         'Leta upp essen och tvåorna tidigt och gräv fram dem.',
         'En tom rad är mycket värdefull.',
-        'Tips-knappen räknar ut en väg som leder till vinst.']
+        'På Lätt och Medel räknar Tips-knappen ut en väg som leder till vinst.']
     },
     [SP]: {
-      goal: `Spider spelas med två kortlekar, 104 kort. Målet är att bygga hela <b>sviter</b> i samma färg, från kung ner till ess: ${mc(13, 0)} ${mc(12, 0)} ${mc(11, 0)} ${mc(10, 0)} … ${mc(1, 0)}. En färdig svit flyttas bort automatiskt. När alla åtta sviter är klara har du vunnit.`,
+      goal: `Spindelharpan spelas med två kortlekar, 104 kort. Målet är att bygga hela <b>sviter</b> i samma färg, från kung ner till ess: ${mc(13, 0)} ${mc(12, 0)} ${mc(11, 0)} ${mc(10, 0)} … ${mc(1, 0)}. En färdig svit flyttas bort automatiskt. När alla åtta sviter är klara har du vunnit.`,
       table: [
         '<b>Raderna</b>: tio rader. Bara det nedersta kortet i varje rad är uppvänt.',
         '<b>Kortleken</b>: 50 kort som räcker till fem utdelningar. De små trappstegen visar hur många utdelningar som är kvar.',
@@ -1841,9 +1856,9 @@ function helpGame(g) {
         'Poängen börjar på 500. Varje drag kostar 1 poäng (även Ångra), och varje färdig svit ger 100 poäng.']
     },
     [SE]: {
-      goal: `Spiderette är Spider med en enda kortlek, 52 kort, och sju rader som i Klondike. Målet är att bygga hela <b>sviter</b> i samma färg, från kung ner till ess: ${mc(13, 0)} ${mc(12, 0)} ${mc(11, 0)} ${mc(10, 0)} … ${mc(1, 0)}. En färdig svit flyttas bort automatiskt. När alla fyra sviter är klara har du vunnit.`,
+      goal: `Spiderette är Spindelharpan med en enda kortlek, 52 kort, och sju rader som i Harpan. Målet är att bygga hela <b>sviter</b> i samma färg, från kung ner till ess: ${mc(13, 0)} ${mc(12, 0)} ${mc(11, 0)} ${mc(10, 0)} … ${mc(1, 0)}. En färdig svit flyttas bort automatiskt. När alla fyra sviter är klara har du vunnit.`,
       table: [
-        '<b>Raderna</b>: sju rader med 1, 2, 3 och upp till 7 kort, som i Klondike. Bara det nedersta kortet i varje rad är uppvänt.',
+        '<b>Raderna</b>: sju rader med 1, 2, 3 och upp till 7 kort, som i Harpan. Bara det nedersta kortet i varje rad är uppvänt.',
         '<b>Kortleken</b>: 24 kort som räcker till fyra utdelningar. Tre gånger får varje rad ett nytt kort, och vid den sista utdelningen räcker korten bara till de tre första raderna. De små trappstegen visar hur många utdelningar som är kvar.',
         'Platserna längst upp fylls med de färdiga sviterna.'],
       moves: [
@@ -1854,12 +1869,12 @@ function helpGame(g) {
         'Tryck på kortleken för att lägga ett nytt kort överst på varje rad. Det går bara när ingen rad är tom.',
         TAP_LINE],
       tips: [
-        'Spiderette är svårare än Spider eftersom det finns färre kort att bygga med. Börja gärna på Lätt, där alla kort är spader.',
+        'Spiderette är svårare än Spindelharpan eftersom det finns färre kort att bygga med. Börja gärna på Lätt, där alla kort är spader.',
         'Få fram kungarna. En kung kan bara flyttas till en tom rad, och varje svit börjar med en kung.',
         'Bygg i samma färg när du kan, annars blir korten svåra att flytta senare.',
         'Tomma rader är guld värda, men en tom rad måste fyllas innan du kan dela ut nya kort.',
         'Dela ut nya kort först när du inte hittar fler bra drag.',
-        'Poängen räknas som i Spider: den börjar på 500, varje drag kostar 1 poäng (även Ångra), och varje färdig svit ger 100 poäng.']
+        'Poängen räknas som i Spindelharpan: den börjar på 500, varje drag kostar 1 poäng (även Ångra), och varje färdig svit ger 100 poäng.']
     },
     [TP]: {
       goal: 'Ta bort alla 28 korten i de tre topparna.',
@@ -1894,36 +1909,36 @@ function helpGame(g) {
       tips: [
         'Ta bort korten längst ner i pyramiden först. De täcker flest andra kort.',
         'Titta på kortlekens kort och de vända korten varje gång. De passar ofta ihop med något i pyramiden, eller med varandra.',
-        'Tryck på Tips om du inte hittar något par.']
+        'Hittar du inget par: tryck på Tips (på Lätt och Medel).']
     }
   }[g];
   const ABOUT = {
     [K]: 'Reglerna och poängen följer den klassiska patiensen i Windows. Nivån Svår, med högst 3 varv genom kortleken, är den så kallade Las Vegas-varianten. ' +
          'Även med perfekt spel går ungefär var femte giv inte att vinna, så förluster hör till.',
-    [FC]: 'Reglerna följer klassiska FreeCell från Windows: åtta rader med 7, 7, 7, 7, 6, 6, 6 och 6 kort. Kort som har lagts upp på högarna får inte flyttas tillbaka. ' +
+    [FC]: 'Reglerna följer klassiska FreeCell (Kungen) från Windows: åtta rader med 7, 7, 7, 7, 6, 6, 6 och 6 kort. Kort som har lagts upp på högarna får inte flyttas tillbaka. ' +
           'Hur många kort du kan flytta på en gång räknas så här: antalet lediga fria platser plus 1, och det dubblas för varje tom rad. Med 2 lediga platser och en tom rad kan du alltså flytta 6 kort. ' +
-          'I vanlig FreeCell går nästan alla givar att vinna, och här kontrolleras dessutom varje giv innan den delas ut.',
-    [SP]: 'Reglerna och poängen följer Spider från Windows: 54 kort i tio rader (6, 6, 6, 6, 5, 5, 5, 5, 5, 5) och 50 kort i kortleken, som räcker till fem utdelningar. ' +
+          'Med de vanliga reglerna går nästan alla givar att vinna, och här kontrolleras dessutom varje giv innan den delas ut.',
+    [SP]: 'Reglerna och poängen följer Spider (Spindelharpan) från Windows: 54 kort i tio rader (6, 6, 6, 6, 5, 5, 5, 5, 5, 5) och 50 kort i kortleken, som räcker till fem utdelningar. ' +
           'Nya kort kan inte delas ut så länge någon rad är tom. Lätt (en färg) och Medel (två färger: spader och hjärter) är samma varianter som i Windows.',
-    [SE]: 'Spiderette är en välkänd variant av Spider med bara en kortlek: sju rader med 1 till 7 kort som i Klondike, och 24 kort i kortleken. ' +
+    [SE]: 'Spiderette är en välkänd variant av Spindelharpan med bara en kortlek: sju rader med 1 till 7 kort som i Harpan, och 24 kort i kortleken. ' +
           'Varje utdelning lägger ett kort på varje rad, och den sista räcker bara till de tre första raderna. Nya kort kan inte delas ut så länge någon rad är tom. ' +
-          'Namnet är detsamma på svenska patienssajter. (Vanliga Spider kallas ofta Spindelharpan på svenska.) ' +
+          'Namnet är detsamma på svenska patienssajter; något eget svenskt namn har den inte. ' +
           'Den klassiska Spiderette spelas med alla fyra färgerna, som på Svår här. Lätt och Medel, med en eller två färger, finns i flera patiensappar. ' +
-          'Det finns ingen bestämd poängräkning för Spiderette, så poängen räknas som i Spider. Med fyra färger är Spiderette känd för att vara svår, och många givar går inte att vinna.',
-    [TP]: 'Det finns olika versioner av TriPeaks. I de flesta hänger kung och ess ihop, men i vissa gör de inte det. Därför finns båda: på Lätt och Medel hänger de ihop, på Svår och Expert inte. ' +
+          'Det finns ingen bestämd poängräkning för Spiderette, så poängen räknas som i Spindelharpan. Med fyra färger är Spiderette känd för att vara svår, och många givar går inte att vinna.',
+    [TP]: 'Det finns olika versioner av den här patiensen. I de flesta hänger kung och ess ihop, men i vissa gör de inte det. Därför finns båda: på Lätt och Medel hänger de ihop, på Svår och Expert inte. ' +
           'Som i standardreglerna går kortleken bara att gå igenom en gång.',
-    [PY]: 'Reglerna följer standardversionen av Pyramid: både det översta kortet i kortleken och det översta av de vända korten får användas, och kortleken ligger med framsidan upp som i Microsofts version. ' +
+    [PY]: 'Reglerna följer standardversionen av Pyramiden: både det översta kortet i kortleken och det översta av de vända korten får användas, och kortleken ligger med framsidan upp som i Microsofts version. ' +
           'Du har vunnit när pyramiden är tom, även om det finns kort kvar i kortleken. Tre varv genom kortleken (Medel) är en vanlig variant. På Lätt får du gå igenom den hur många gånger som helst.'
   };
   const ul = items => '<ul>' + items.map(x => `<li>${x}</li>`).join('') + '</ul>';
-  let html = `<h3>Målet</h3><p class="lead">${H.goal}</p>`;
+  let html = `<p class="aka">${NAME_NOTE[g]}</p><h3>Målet</h3><p class="lead">${H.goal}</p>`;
   html += `<h3>Bordet</h3>${ul(H.table)}`;
   html += `<h3>Så spelar du</h3>${ul(H.moves)}`;
   html += `<h3>Tips</h3>${ul(H.tips)}`;
   html += `<h3>Om reglerna</h3><p>${ABOUT[g]}</p>`;
   html += '<h3>Svårighetsgrader</h3>' + ul([1, 2, 3, 4].map(lv =>
     `<b>${LEVEL_NAMES[lv]}</b>${lv === S.level && g === S.game ? ' (vald nu)' : ''}: ${LEVELS[g][lv].desc}`));
-  html += '<p>Byt svårighetsgrad under Meny. På Expert finns inte Ångra och Tips.</p>';
+  html += '<p>Byt svårighetsgrad under Meny. Tips finns bara på Lätt och Medel. På Expert finns inte heller Ångra.</p>';
   html += helpCards();
   return html;
 }
@@ -1937,10 +1952,10 @@ function helpCards() {
   html += '<h3>Knapparna</h3><ul>' +
     '<li><b>Nytt spel</b> lägger ut en ny giv.</li>' +
     '<li><b>Ångra</b> tar tillbaka ditt senaste drag. Du kan ångra flera gånger i rad.</li>' +
-    '<li><b>Tips</b> visar ett bra drag med ett gult sken.</li>' +
+    '<li><b>Tips</b> visar ett bra drag med ett gult sken. Finns på Lätt och Medel.</li>' +
     '<li><b>Meny</b>: byt spel eller svårighetsgrad, spela om samma giv, ändra inställningar och se din statistik.</li>' +
     '<li>Den färgade lappen högst upp visar vilket spel och vilken svårighetsgrad du spelar: grön = Lätt, gul = Medel, orange = Svår, röd = Expert. Tryck på den för att öppna menyn.</li>' +
-    '<li>Varje spel har sin egen bordsfärg: Klondike grönt, FreeCell blått, Spider vinrött, Spiderette lila, TriPeaks brunt och Pyramid blågrönt.</li></ul>' +
+    '<li>Varje spel har sin egen bordsfärg: Harpan grönt, Kungen blått, Spindelharpan vinrött, Spiderette lila, De tre topparna brunt och Pyramiden blågrönt.</li></ul>' +
     '<p>Spelet sparas automatiskt. Stänger du det fortsätter du där du slutade nästa gång, i samma spel.</p>' +
     '<h3>Om skärmen zoomas in</h3><ul>' +
     '<li>Vänta ett par sekunder. Spelet zoomar normalt tillbaka av sig självt.</li>' +
@@ -2027,7 +2042,7 @@ function flushAuto() {
   while (autoTimer && (m = nextAuto())) { stopAuto(); applyMove(m.from, m.idx, m.to); commit(); }
 }
 function showHint() {
-  if (S.won || !assist()) return;
+  if (S.won || !hintOn()) return;
   flushAuto();
   if (S.won) return;
   const h = findHint();
